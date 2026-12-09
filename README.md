@@ -10,6 +10,9 @@ App instalável para acompanhar livros, filmes, séries e jogos: o que você que
 - **Progresso em unidades reais**: páginas (livros), temporada e episódio (séries, com a lista de episódios do TVmaze), minutos (filmes) e horas (jogos). O total é preenchido sozinho quando a fonte informa; os botões **Atualizar** e **+1 ep** avançam rápido.
 - **Escanear ISBN** (aba Livros): lê o código de barras pela câmera no Chrome do Android e preenche título, autor, ano, páginas e capa. Em navegadores sem leitor, dá para digitar o ISBN.
 - **Lembretes**: aviso dentro do app quando um item iniciado fica parado ou quando uma meta está atrasada. Com o app instalado no Android, também manda notificação com o app fechado (o sistema confere cerca de uma vez por dia).
+- **Sincronização** entre aparelhos com login Google (Firebase). O app continua funcionando offline e envia as mudanças quando a conexão volta. Veja "Ligar a sincronização" abaixo.
+- **Agenda das séries**: episódios novos e próximos episódios (TVmaze), selo no card, aviso de temporada nova de séries já terminadas.
+- **Histórico com sequência**: cada atualização vira um registro; mostra dias seguidos, recorde, mapa de calor das últimas 20 semanas, números da semana e atividade recente.
 - **Metas do ano** por categoria, com anel de progresso e aviso de ritmo.
 - **Retrospectiva**: imagem 1080×1920 do ano (totais, nota média, tempo médio, favoritos) para compartilhar ou baixar.
 - Capa automática: ao digitar o título, o app busca capas (Open Library e Google Books para livros, iTunes e Wikipedia para filmes, TVmaze e Wikipedia para séries, Wikipedia para jogos). O botão **Buscar capas** completa as que faltam.
@@ -28,6 +31,17 @@ App instalável para acompanhar livros, filmes, séries e jogos: o que você que
 
 - **Android (Chrome):** abra o endereço e toque em **Instalar app**, ou use o menu **⋮ → Instalar app**.
 - **iPhone (Safari):** abra o endereço e toque em **Compartilhar → Adicionar à Tela de Início**.
+
+## Ligar a sincronização (uma vez)
+
+1. Em [console.firebase.google.com](https://console.firebase.google.com), crie um projeto.
+2. **Authentication → Sign-in method**: ative **Google**.
+3. **Authentication → Settings → Authorized domains**: adicione `christofernowak.github.io`.
+4. **Firestore Database**: crie o banco (modo produção) e, na aba **Regras**, cole o conteúdo de `firestore.rules` e publique.
+5. **Configurações do projeto → Seus apps**: adicione um app Web e copie o `firebaseConfig`.
+6. Cole o `firebaseConfig` em `firebase-config.js` (vale para todos os aparelhos) ou no próprio app, em **Mais → Sincronizar**.
+
+Os valores do `firebaseConfig` não são segredo: quem protege os dados são as regras do Firestore (cada conta só acessa `users/{seu-uid}`) e a lista de domínios autorizados.
 
 ## Atualizar o app
 

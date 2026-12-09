@@ -1,11 +1,12 @@
 // Service worker da Minha Estante: funciona offline.
 // Ao mudar algum arquivo do app, aumente a versão abaixo para o celular baixar a atualização.
-const VERSION = 'estante-v4';
+const VERSION = 'estante-v5';
 const IMGS = 'estante-capas';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './firebase-config.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
@@ -98,7 +99,7 @@ const metaGet = async (db, k) => ((await dbReq(db, 'meta', 'readonly', (s) => s.
 
 async function checkReminders() {
   const db = await openDB();
-  const prefs = Object.assign({ stale: true, days: 14, goals: true, push: false }, (await metaGet(db, 'settings')) || {});
+  const prefs = Object.assign({ stale: true, days: 14, goals: true, push: false, eps: true, streak: true }, (await metaGet(db, 'settings')) || {});
   if (!prefs.push) return;
   const items = (await dbReq(db, 'items', 'readonly', (s) => s.getAll())) || [];
   const sent = (await metaGet(db, 'reminded')) || {};
@@ -142,6 +143,64 @@ async function checkReminders() {
       });
       sent.__goals = now;
       changed = true;
+    }
+  }
+
+  // Episódios novos das séries (TVmaze)
+  if (prefs.eps !== false) {
+    const lim = new Date(now - 2 * 864e5).toISOString().slice(0, 10);
+    const fresh = [];
+    const series = items.filter((x) => x.cat === 'series' && +x.tvid > 0 && (x.status === 'doing' || x.status === 'done')).slice(0, 20);
+    for (const i of series) {
+      try {
+        const r = await fetch(`https://api.tvmaze.com/shows/${encodeURIComponent(i.tvid)}?embed=previousepisode`);
+        if (!r.ok) continue;
+        const p = ((await r.json())._embedded || {}).previousepisode;
+        if (!p || !p.airdate || p.airdate < lim) continue;
+        const key = `ep:${i.tvid}:${p.season}x${p.number}`;
+        if (sent[key]) continue;
+        sent[key] = now;
+        changed = true;
+        fresh.push({ t: i.title, s: p.season, e: p.number });
+      } catch (err) { /* sem internet: tenta na próxima */ }
+    }
+    if (fresh.length) {
+      const f = fresh[0];
+      const body = fresh.length === 1
+        ? `Saiu T${f.s} E${f.e} de “${f.t}”.`
+        : `Saíram episódios de ${fresh.slice(0, 3).map((x) => '“' + x.t + '”').join(', ')}${fresh.length > 3 ? ' e mais' : ''}.`;
+      await self.registration.showNotification('Episódio novo', {
+        body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'estante-eps', data: { url: './#series' }
+      });
+    }
+  }
+
+  // Sequência de dias: avisa à noite se hoje ainda não teve registro
+  if (prefs.streak !== false) {
+    const dk = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const days = new Set();
+    for (const i of items) {
+      for (const e of i.log || []) if (e && e.d) days.add(e.d);
+      for (const h of i.history || []) if (h && h.done) days.add(h.done);
+      if (i.started) days.add(i.started);
+      if (i.status === 'done' && i.done) days.add(i.done);
+      if (i.status === 'drop' && i.dropped) days.add(i.dropped);
+    }
+    const d = new Date();
+    const tk = dk(d);
+    if (!days.has(tk) && d.getHours() >= 18 && sent.__streak !== tk) {
+      let n = 0;
+      const c = new Date(d);
+      c.setDate(c.getDate() - 1);
+      while (days.has(dk(c))) { n++; c.setDate(c.getDate() - 1); }
+      if (n >= 2) {
+        await self.registration.showNotification('Não perca a sequência', {
+          body: `Você está há ${n} dias seguidos registrando na estante. Atualize algo hoje para continuar.`,
+          icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'estante-streak', data: { url: './' }
+        });
+        sent.__streak = tk;
+        changed = true;
+      }
     }
   }
 

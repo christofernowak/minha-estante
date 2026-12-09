@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minha Estante</title>
-<meta name="description" content="Livros, filmes, séries e jogos: o que quero começar, o que estou fazendo e o que já finalizei, com nota, progresso em páginas, episódios e horas, leitor de ISBN, lembretes, metas do ano e retrospectiva.">
+<meta name="description" content="Livros, filmes, séries e jogos: o que quero começar, o que estou fazendo e o que já finalizei, com nota, sincronização, agenda de episódios, histórico com sequência, progresso em páginas, episódios e horas, leitor de ISBN, lembretes, metas do ano e retrospectiva.">
 <meta name="theme-color" content="#d62828">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -72,8 +72,10 @@ button{cursor:pointer}
       <p>O que quero começar, o que estou fazendo e o que já terminei.</p></div>
       <div class="menu">
         <button type="button" class="hi" id="retroBtn">Retrospectiva</button>
-        <button type="button" id="remBtn">Lembretes</button>
+        <button type="button" id="histBtn">Histórico</button>
         <details class="more" id="more"><summary>Mais</summary><div class="pop">
+          <button type="button" id="syncBtn">Sincronizar</button>
+          <button type="button" id="remBtn">Lembretes</button>
           <button type="button" id="fillBtn">Buscar capas que faltam</button>
           <button type="button" id="expBtn">Fazer backup</button>
           <label tabindex="0" id="impLbl">Importar backup<input type="file" id="impFile" accept="application/json,.json" hidden></label>
@@ -90,6 +92,13 @@ button{cursor:pointer}
 .nudge p{margin:0;flex:1 1 240px;font-size:15px}
 .nudge div{display:flex;gap:8px}
 .nudge button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:38px;font-size:14px;font-weight:600}
+.stats .sy{opacity:.85;font-weight:600}
+.agenda{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:8px 0 4px}
+.agenda h3{font-size:16px;margin:10px 0 2px}
+.agenda button{display:flex;width:100%;gap:10px;justify-content:space-between;align-items:baseline;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;text-align:left;min-height:44px;font-size:15px}
+.agenda button:last-child{border-bottom:0}
+.agenda b{font-weight:600}.agenda span{color:var(--mute);font-size:14px;white-space:nowrap}
+.newep{position:absolute;left:8px;bottom:14px;background:var(--teal);color:#fff;font-weight:700;font-size:12px;padding:2px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .goals{padding:20px 0 4px}
 .ghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .ghead h2{font-size:20px}
@@ -153,6 +162,7 @@ button{cursor:pointer}
   </div>
   <div class="tagbar" id="tagbar"></div>
   <p class="sum" id="sum"></p>
+  <section class="agenda" id="agenda" hidden></section>
   <p class="note" id="note"></p>
 
 <style>
@@ -220,7 +230,7 @@ button{cursor:pointer}
 .linkb{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px 0;margin-top:4px}
 @media(max-width:600px){.ov{padding:0;align-items:flex-end}.panel{border-radius:18px 18px 0 0;max-height:94dvh}.form{grid-template-columns:1fr}.drop{width:150px;margin:0 auto}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
-.toast.on{display:flex}.toast button{border:0;background:var(--sun);color:#1b1b1b;font-weight:700;border-radius:8px;padding:8px 12px}
+.toast.on{display:flex}.toast button{flex:none;white-space:nowrap;border:0;background:var(--sun);color:#1b1b1b;font-weight:700;border-radius:8px;padding:8px 12px}
 </style>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mt">
   <form class="panel" id="form" novalidate>
@@ -354,6 +364,47 @@ button{cursor:pointer}
     <div class="acts"><button type="button" class="btn" id="sClose">Fechar</button></div>
   </div>
 </div>
+<style>
+.hist{width:min(560px,100%)}
+.streak{display:flex;align-items:center;gap:14px}
+.streak b{font-family:Archivo,system-ui,sans-serif;font-size:64px;line-height:1;color:var(--red);font-weight:800}
+.streak span{display:block;font-weight:600;font-size:18px}.streak small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.hmap{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:16px 0 6px}
+.hmap i,.hleg i{display:block;aspect-ratio:1;border-radius:3px;background:var(--line)}
+.hmap i.lf{background:transparent}
+.hmap .l1,.hleg .l1{background:rgba(214,40,40,.28)}.hmap .l2,.hleg .l2{background:rgba(214,40,40,.48)}
+.hmap .l3,.hleg .l3{background:rgba(214,40,40,.72)}.hmap .l4,.hleg .l4{background:var(--red)}
+.hleg{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:12px;color:var(--mute)}.hleg i{width:12px}
+.hsec{font-size:17px;margin:20px 0 8px}
+.hweek{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.hweek div{background:var(--bg);border-radius:10px;padding:10px}.hweek b{display:block;font-family:Archivo,system-ui,sans-serif;font-size:22px;font-weight:800}.hweek span{font-size:13px;color:var(--mute)}
+.hlog{list-style:none;margin:0;padding:0}.hlog li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hlog time{flex:none;width:64px;color:var(--mute);font-size:13px;padding-top:2px}
+.steps{padding-left:20px;margin:8px 0 14px;font-size:15px}.steps li{margin-bottom:6px}
+.ybox .btn{margin:4px 8px 4px 0}
+.ybox textarea{font-family:ui-monospace,monospace;font-size:13px;min-height:120px}
+</style>
+<div class="ov" id="hov" role="dialog" aria-modal="true" aria-labelledby="ht">
+  <div class="panel hist">
+    <h2 id="ht">Histórico</h2>
+    <div class="streak"><b id="hStreak">0</b><div><span id="hStreakL">dias seguidos</span><small id="hSub"></small></div></div>
+    <p class="hint" id="hBest" style="margin-top:8px"></p>
+    <div class="hmap" id="hMap" role="img" aria-label="Dias com atividade nas últimas 20 semanas"></div>
+    <div class="hleg" aria-hidden="true"><span>menos</span><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>mais</span></div>
+    <h3 class="hsec">Últimos 7 dias</h3>
+    <div class="hweek" id="hWeek"></div>
+    <h3 class="hsec">Atividade recente</h3>
+    <ul class="hlog" id="hLog"></ul>
+    <div class="acts"><button type="button" class="btn" id="hClose">Fechar</button></div>
+  </div>
+</div>
+<div class="ov" id="yov" role="dialog" aria-modal="true" aria-labelledby="yt">
+  <div class="panel ybox">
+    <h2 id="yt">Sincronizar</h2>
+    <div id="yBody"></div>
+    <div class="acts"><button type="button" class="btn" id="yClose">Fechar</button></div>
+  </div>
+</div>
 <div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="nt">
   <form class="panel" id="nform" novalidate>
     <h2 id="nt">Lembretes</h2>
@@ -361,6 +412,8 @@ button{cursor:pointer}
       <label class="tog"><input type="checkbox" id="nStale"><span>Avisar sobre itens iniciados que estão parados</span></label>
       <div class="f"><label for="nDays">Considerar parado depois de</label><select id="nDays"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option><option value="60">60 dias</option></select></div>
       <label class="tog"><input type="checkbox" id="nGoals"><span>Avisar quando eu estiver atrás do ritmo das metas</span></label>
+      <label class="tog"><input type="checkbox" id="nEps"><span>Avisar sobre episódios novos das minhas séries</span></label>
+      <label class="tog"><input type="checkbox" id="nStreak"><span>Avisar à noite se eu for perder a sequência de dias</span></label>
       <label class="tog"><input type="checkbox" id="nPush"><span>Mandar notificação no celular, mesmo com o app fechado</span></label>
       <p class="hint" id="nInfo"></p>
     </div>
@@ -369,6 +422,7 @@ button{cursor:pointer}
 </div>
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
+<script src="firebase-config.js"></script>
 <script>
 {
 const ICON={
@@ -403,7 +457,9 @@ const dTxt=n=>n===0?'no mesmo dia':n===1?'1 dia':n+' dias';
 const catOf=k=>CATS.find(c=>c.k===k)||CATS[0];
 const LS='estante.v1';
 const S={mode:'wait',items:new Map(),idb:null};
-let prefs={stale:true,days:14,goals:true,push:false},snooze={},fseasons=[],fshowId=0,fisbn='',uIt=null,nudgeStale=[];
+const SY={user:null,tomb:{},pend:new Map(),t:0,msg:'',ready:false,loading:false,cfg:null,A:null,F:null,auth:null,fs:null,col:null,gdoc:null,unsub:[],last:0};
+let eps={},goalsU=0,nudgeEps=[];
+let prefs={stale:true,days:14,goals:true,push:false,eps:true,streak:true},snooze={},fseasons=[],fshowId=0,fisbn='',uIt=null,nudgeStale=[];
 let goals={},cat=(location.hash.slice(1)||'livros'),status='want',tagF='',editing=null,img='',imgManual=false,undoItem=null,ftags=[];
 if(!CATS.some(c=>c.k===cat))cat='livros';
 
@@ -418,7 +474,9 @@ async function initStore(){
     S.idb=await idbOpen();S.mode='idb';
     const all=await tx('items','readonly',st=>st.getAll());
     S.items=new Map((all||[]).map(i=>[i.id,i]));
-    const g=await tx('meta','readonly',st=>st.get('goals'));goals=(g&&g.data)||{};
+    const g=await tx('meta','readonly',st=>st.get('goals'));goals=(g&&g.data)||{};goalsU=(g&&+g.u)||0;
+    const tb=await tx('meta','readonly',st=>st.get('tomb'));SY.tomb=(tb&&tb.data)||{};
+    const ep=await tx('meta','readonly',st=>st.get('eps'));eps=(ep&&ep.data)||{};
     const pr=await tx('meta','readonly',st=>st.get('settings'));if(pr&&pr.data)prefs={...prefs,...pr.data};
     const sn=await tx('meta','readonly',st=>st.get('snooze'));snooze=(sn&&sn.data)||{};
     try{const old=JSON.parse(localStorage.getItem(LS)||'[]');if(old.length){await tx('items','readwrite',st=>old.forEach(i=>st.put(i)));old.forEach(i=>S.items.set(i.id,i));localStorage.removeItem(LS)}}catch(e){}
@@ -427,15 +485,61 @@ async function initStore(){
   render();
 }
 async function put(it){
+  it.updated=Date.now();if(SY.tomb[it.id]){delete SY.tomb[it.id];saveMeta('tomb',SY.tomb)}
   S.items.set(it.id,it);render();
   if(S.mode==='idb'){try{await tx('items','readwrite',st=>st.put(it))}catch(e){toast('Não foi possível salvar. O armazenamento pode estar cheio.');throw e}}
+  queuePush(it);
 }
 async function del(id){
   S.items.delete(id);render();
   if(S.mode==='idb'){try{await tx('items','readwrite',st=>st.delete(id))}catch(e){toast('Não foi possível excluir.')}}
+  SY.tomb[id]=Date.now();saveMeta('tomb',SY.tomb);queuePush({id,deleted:true,updated:SY.tomb[id]});
 }
 async function saveMeta(k,data){if(S.mode==='idb'){try{await tx('meta','readwrite',st=>st.put({k,data}))}catch(e){}}}
-async function saveGoals(){render();if(S.mode==='idb'){try{await tx('meta','readwrite',st=>st.put({k:'goals',data:goals}))}catch(e){toast('Não foi possível salvar as metas.')}}}
+async function saveGoals(){goalsU=Date.now();render();if(S.mode==='idb'){try{await tx('meta','readwrite',st=>st.put({k:'goals',data:goals,u:goalsU}))}catch(e){toast('Não foi possível salvar as metas.')}}pushGoals()}
+
+/* ---------- histórico de atividade ---------- */
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addLog=(it,e)=>({...it,log:[...(Array.isArray(it.log)?it.log:[]),{d:today(),t:Date.now(),...e}].slice(-300)});
+function activity(){const m=new Map(),add=d=>{if(isDate(d))m.set(d,(m.get(d)||0)+1)};
+  for(const i of S.items.values()){const lg=Array.isArray(i.log)?i.log:[],seen=new Set(lg.map(e=>e.d+e.k));lg.forEach(e=>add(e.d));
+    if(isDate(i.started)&&!seen.has(i.started+'start')&&!seen.has(i.started+'again'))add(i.started);
+    if(i.status==='done'&&isDate(i.done)&&!seen.has(i.done+'done'))add(i.done);
+    for(const h of i.history||[])if(isDate(h.done)&&!seen.has(h.done+'done'))add(h.done);
+    if(i.status==='drop'&&isDate(i.dropped)&&!seen.has(i.dropped+'drop'))add(i.dropped)}
+  return m}
+function streak(m=activity()){const d=new Date(),td=m.has(dkey(d));if(!td)d.setDate(d.getDate()-1);let cur=0;
+  while(m.has(dkey(d))){cur++;d.setDate(d.getDate()-1)}
+  let best=0,run=0,prev=null;for(const k of [...m.keys()].sort()){const t=new Date(k+'T12:00');run=prev&&Math.round((t-prev)/864e5)===1?run+1:1;best=Math.max(best,run);prev=t}
+  return {cur,best,today:td}}
+function dayLbl(d){const t=today(),y=new Date();y.setDate(y.getDate()-1);const tm=new Date();tm.setDate(tm.getDate()+1);
+  if(d===t)return 'hoje';if(d===dkey(y))return 'ontem';if(d===dkey(tm))return 'amanhã';
+  return new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}
+function logTxt(i,e){const U=UNITS[i.cat];
+  if(e.k==='start')return 'comecei';if(e.k==='again')return 'comecei de novo';if(e.k==='drop')return 'larguei';
+  if(e.k==='done')return 'finalizei'+(typeof e.r==='number'?' · ★ '+fmt(e.r):'');
+  if(typeof e.v==='number')return (e.v>=0?'+':'')+fmt(e.v)+U.suf;
+  if(typeof e.p==='number')return e.p+'%';return 'atualizei'}
+function openHist(){const m=activity(),s=streak(m);
+  $('hStreak').textContent=s.cur;$('hStreakL').textContent=s.cur===1?'dia seguido':'dias seguidos';
+  $('hSub').textContent=s.cur?(s.today?'Você já atualizou algo hoje.':'Atualize algo hoje para não perder a sequência.'):'Atualize algo hoje para começar uma sequência.';
+  $('hBest').textContent='Recorde: '+s.best+(s.best===1?' dia seguido':' dias seguidos');
+  const W=20,end=new Date();end.setHours(23,59,0,0);const start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-start.getDay()-7*(W-1));
+  const vals=[...m.values()],max=Math.max(1,...vals);let cells='';
+  for(let k=0;k<W*7;k++){const d=new Date(start);d.setDate(start.getDate()+k);const n=m.get(dkey(d))||0;
+    const lv=d>end?'lf':!n?'':n>=max*.75?'l4':n>=max*.5?'l3':n>=max*.25?'l2':'l1';
+    cells+=`<i class="${lv}" title="${d.toLocaleDateString('pt-BR')}: ${n} ${n===1?'registro':'registros'}"></i>`}
+  $('hMap').innerHTML=cells;
+  const since=new Date();since.setDate(since.getDate()-6);const sk=dkey(since),wk={livros:0,filmes:0,series:0,jogos:0};
+  for(const i of S.items.values())for(const e of i.log||[])if(e.d>=sk&&typeof e.v==='number'&&e.v>0&&wk[i.cat]!=null)wk[i.cat]+=e.v;
+  const fin=finishes().filter(e=>e.done>=sk).length;
+  $('hWeek').innerHTML=[[fmt(wk.livros),'páginas lidas'],[fmt(wk.series),'episódios vistos'],[fmt(wk.jogos)+'h','de jogo'],[fmt(wk.filmes),'minutos de filme'],[fin,fin===1?'finalizado':'finalizados']]
+    .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const ev=[];for(const i of S.items.values())for(const e of i.log||[])if(isDate(e.d))ev.push({i,e});
+  ev.sort((a,b)=>b.e.d.localeCompare(a.e.d)||(b.e.t||0)-(a.e.t||0));
+  $('hLog').innerHTML=ev.length?ev.slice(0,25).map(({i,e})=>`<li><time>${esc(dayLbl(e.d))}</time><div><b>${esc(i.title)}</b>: ${esc(logTxt(i,e))}</div></li>`).join('')
+    :'<li>Nada registrado ainda. Cada vez que você começar, avançar ou finalizar algo, aparece aqui.</li>';
+  $('hov').classList.add('on')}
 
 /* ---------- finalizações (inclui releituras) ---------- */
 function finishes(){const ev=[];
@@ -522,8 +626,8 @@ function render(){
   const all=[...S.items.values()],ev=finishes(),rated=ev.filter(e=>typeof e.rating==='number');
   const avg=rated.length?fmt(rated.reduce((a,e)=>a+e.rating,0)/rated.length):'–';
   const cnt=s=>all.filter(i=>i.status===s).length;
-  $('stats').innerHTML=`<span><b>${cnt('want')}</b>na fila</span><span><b>${cnt('doing')}</b>iniciados</span><span><b>${ev.length}</b>finalizados</span><span><b>${avg}</b>nota média</span>`;
-  renderGoals();renderNudge();
+  $('stats').innerHTML=`<span><b>${cnt('want')}</b>na fila</span><span><b>${cnt('doing')}</b>iniciados</span><span><b>${ev.length}</b>finalizados</span><span><b>${avg}</b>nota média</span>`+streakChip()+(SY.user?'<span class="sy">● sincronizado</span>':'');
+  renderGoals();renderNudge();renderAgenda();
   STATUS.forEach(s=>$('c-'+s).textContent=list(cat,s).length);
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===status));
   $('addLbl').textContent='Adicionar '+C.one;
@@ -568,7 +672,7 @@ function render(){
       :i.status==='doing'?(i.cat==='series'&&i.total>0?`<button class="quick" data-act="ep" data-id="${id}">+1 ep</button>`:i.total>0?`<button class="quick" data-act="upd" data-id="${id}">Atualizar</button>`:`<button class="quick" data-act="plus" data-id="${id}">+10%</button>`)+`<button class="quick" data-act="fin" data-id="${id}">✓ Finalizei</button>`
       :i.status==='done'?`<button class="quick" data-act="again" data-id="${id}">${catOf(i.cat).again}</button>`
       :`<button class="quick" data-act="resume" data-id="${id}">▶ Retomar</button>`;
-    return `<div class="${i.status==='drop'?'dropped':''}"><button class="card" data-id="${id}"><div class="cover">${coverHTML(i,C)}${rep}${badge}</div><h3>${esc(i.title)}</h3><div class="meta">${meta||'&nbsp;'}</div></button><div class="qrow">${qk}</div></div>`;
+    return `<div class="${i.status==='drop'?'dropped':''}"><button class="card" data-id="${id}"><div class="cover">${coverHTML(i,C)}${rep}${badge}${epChip(i)}</div><h3>${esc(i.title)}</h3><div class="meta">${meta||'&nbsp;'}</div></button><div class="qrow">${qk}</div></div>`;
   }).join('');
 }
 
@@ -656,15 +760,15 @@ function without(o,...ks){const c={...o};ks.forEach(k=>delete c[k]);return c}
 /* ---------- ações rápidas ---------- */
 async function quick(act,id){
   const it=S.items.get(id);if(!it)return;const now=Date.now();
-  if(act==='start'){undoItem={...it};await put({...it,status:'doing',progress:it.progress||0,started:today(),updated:now,touched:now}).catch(()=>{});toast('Movido para Iniciados.',true)}
-  if(act==='resume'){undoItem={...it};await put({...without(it,'reason'),status:'doing',updated:now,touched:now}).catch(()=>{});toast('De volta aos Iniciados.',true)}
+  if(act==='start'){undoItem={...it};await put(addLog({...it,status:'doing',progress:it.progress||0,started:today(),updated:now,touched:now},{k:'start'})).catch(()=>{});toast('Movido para Iniciados.',true)}
+  if(act==='resume'){undoItem={...it};await put(addLog({...without(it,'reason'),status:'doing',updated:now,touched:now},{k:'start'})).catch(()=>{});toast('De volta aos Iniciados.',true)}
   if(act==='again'){undoItem={...it};const h=[...(it.history||[]),{done:it.done,rating:it.rating,started:it.started}];
-    await put({...without(it,'done','rating'),history:h,status:'doing',progress:0,cur:0,started:today(),updated:now,touched:now}).catch(()=>{});toast('De novo! Está em Iniciados.',true)}
+    await put(addLog({...without(it,'done','rating'),history:h,status:'doing',progress:0,cur:0,started:today(),updated:now,touched:now},{k:'again'})).catch(()=>{});toast('De novo! Está em Iniciados.',true)}
   if(act==='plus'){const p=Math.min(100,(+it.progress||0)+10);
     if(p>=100){open({...it,progress:100},'done');return}
-    await put({...it,progress:p,updated:now,touched:now}).catch(()=>{});toast(it.title+': '+p+'%')}
+    await put(addLog({...it,progress:p,updated:now,touched:now},{k:'prog',p})).catch(()=>{});toast(it.title+': '+p+'%')}
   if(act==='ep'){const t=+it.total||0,c=Math.min(t,(+it.cur||0)+1);if(t&&c>=t){open({...it,cur:t},'done');return}
-    undoItem={...it};await put({...it,cur:c,progress:t?Math.round(c/t*100):it.progress,updated:now,touched:now}).catch(()=>{});
+    undoItem={...it};await put(addLog({...it,cur:c,progress:t?Math.round(c/t*100):it.progress,updated:now,touched:now},{k:'prog',v:c-(+it.cur||0)})).catch(()=>{});
     toast(it.title+': '+(it.seasons&&it.seasons.length?epLabel(it.seasons,c):c+' ep.'),true)}
   if(act==='upd')openUpd(it);
   if(act==='fin')open(it,'done');
@@ -806,21 +910,23 @@ function behind(){const y=String(new Date().getFullYear()),g=goals[y]||{},f=year
 function renderNudge(){
   if(S.mode==='wait'){$('nudge').hidden=true;return}
   const st=prefs.stale?staleItems():[],bh=prefs.goals&&Date.now()-(snooze.__goals||0)>7*864e5?behind():[];nudgeStale=st;
+  const ne=prefs.eps!==false?newEps():[];nudgeEps=ne;
   const parts=[];
+  if(ne.length)parts.push('Saiu: '+ne.slice(0,3).map(x=>esc(x.txt)).join(', ')+(ne.length>3?'…':'')+'.');
   if(st.length)parts.push(st.length===1?`“${esc(st[0].title)}” está parado há mais de ${prefs.days} dias.`:`${st.length} itens iniciados estão parados há mais de ${prefs.days} dias: ${st.slice(0,3).map(i=>'“'+esc(i.title)+'”').join(', ')}${st.length>3?'…':''}`);
   if(bh.length)parts.push('Atrás do ritmo das metas: '+bh.map(o=>`${o.c.name} (faltam ${o.gap})`).join(', ')+'.');
   $('nudge').hidden=!parts.length;if(!parts.length){$('nudge').innerHTML='';return}
-  $('nudge').innerHTML=`<p>${parts.join('<br>')}</p><div>${st.length?'<button type="button" data-n="see">Ver</button>':''}<button type="button" data-n="ok">Dispensar</button></div>`;
+  $('nudge').innerHTML=`<p>${parts.join('<br>')}</p><div>${st.length||ne.length?'<button type="button" data-n="see">Ver</button>':''}<button type="button" data-n="ok">Dispensar</button></div>`;
 }
 function remInfo(){
   if(!('Notification' in window))return 'Este navegador não mostra notificações. Os avisos aparecem dentro do app, quando você abrir.';
   if(Notification.permission==='denied')return 'As notificações estão bloqueadas para este app. Libere nas configurações do navegador para receber avisos com o app fechado.';
   return canPeriodic()?'Com o app instalado, o Android confere sua estante mais ou menos uma vez por dia (ele escolhe o horário). Os avisos também aparecem dentro do app.'
     :'Neste aparelho os avisos aparecem quando você abrir o app. Com ele fechado, o sistema não permite conferir.'}
-function openRem(){$('nStale').checked=prefs.stale;$('nDays').value=String(prefs.days);$('nGoals').checked=prefs.goals;
+function openRem(){$('nStale').checked=prefs.stale;$('nEps').checked=prefs.eps!==false;$('nStreak').checked=prefs.streak!==false;$('nDays').value=String(prefs.days);$('nGoals').checked=prefs.goals;
   $('nPush').checked=prefs.push&&canPeriodic();$('nPush').disabled=!canPeriodic()||!('Notification' in window);$('nInfo').textContent=remInfo();$('nov').classList.add('on')}
 async function syncPeriodic(){if(!canPeriodic())return;try{const reg=await navigator.serviceWorker.ready;
-  if(prefs.push&&(prefs.stale||prefs.goals)){let ok=true;try{const p=await navigator.permissions.query({name:'periodic-background-sync'});ok=p.state==='granted'}catch(e){}
+  if(prefs.push&&(prefs.stale||prefs.goals||prefs.eps||prefs.streak)){let ok=true;try{const p=await navigator.permissions.query({name:'periodic-background-sync'});ok=p.state==='granted'}catch(e){}
     if(ok)await reg.periodicSync.register('estante-lembretes',{minInterval:864e5})}
   else await reg.periodicSync.unregister('estante-lembretes')}catch(e){}}
 async function testNotif(){
@@ -831,6 +937,135 @@ async function testNotif(){
   try{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(no,3000))]);await reg.showNotification('Minha Estante',opt)}
   catch(e){try{new Notification('Minha Estante',opt)}catch(err){toast('Não foi possível mostrar a notificação.')}}
 }
+
+/* ---------- episódios novos (TVmaze) ---------- */
+const airPos=(se,s,e)=>se.slice(0,s-1).reduce((a,b)=>a+b,0)+e;
+function epInfo(i){const c=i.tvid&&eps[i.tvid];if(!c)return null;const p=c.prev,o={avail:0,season:0,fresh:false};
+  if(p){o.fresh=p.d>=dkey(new Date(Date.now()-7*864e5))&&p.d<=today();
+    if(i.status==='doing'&&i.seasons?.length&&i.seasons.length>=p.s)o.avail=Math.max(0,airPos(i.seasons,p.s,p.e)-(+i.cur||0));
+    if(i.status==='done'){const L=(i.seasons||[]).length;if(L?p.s>L:(isDate(i.done)&&p.d>i.done&&p.e===1))o.season=p.s}}
+  return o}
+function epChip(i){if(i.cat!=='series')return '';const o=epInfo(i);if(!o)return '';
+  if(o.season)return `<span class="newep">Temporada ${o.season} nova</span>`;
+  if(o.fresh&&o.avail>0)return `<span class="newep">${o.avail===1?'1 ep. novo':o.avail+' eps. para ver'}</span>`;return ''}
+async function checkEpisodes(force){
+  if(!navigator.onLine||S.mode==='wait'||checkEpisodes.busy)return;checkEpisodes.busy=true;const now=Date.now();let changed=false;
+  try{
+    const ser=()=>[...S.items.values()].filter(i=>i.cat==='series'&&i.status!=='drop');
+    for(const i of ser()){if(i.tvid||eps['t:'+i.id])continue;eps['t:'+i.id]=now;changed=true;
+      try{const r=await getJSON('https://api.tvmaze.com/singlesearch/shows?q='+encodeURIComponent(i.title));const cur=S.items.get(i.id);if(r&&+r.id>0&&cur&&!cur.tvid)await put({...cur,tvid:+r.id})}catch(e){}}
+    for(const i0 of ser()){const i=S.items.get(i0.id);if(!i||!i.tvid)continue;const c=eps[i.tvid];if(!force&&c&&now-c.at<6*36e5)continue;
+      try{const r=await getJSON(`https://api.tvmaze.com/shows/${encodeURIComponent(i.tvid)}?embed[]=nextepisode&embed[]=previousepisode`);
+        const E=x=>x&&+x.season>0&&+x.number>0&&isDate(x.airdate)?{d:x.airdate,s:+x.season,e:+x.number}:null;
+        eps[i.tvid]={at:now,next:E(r?._embedded?.nextepisode),prev:E(r?._embedded?.previousepisode)};changed=true;
+        const p=eps[i.tvid].prev;
+        if(p&&i.status==='doing'&&i.seasons?.length&&!(i.seasons.length>=p.s&&i.seasons[p.s-1]>=p.e)){
+          const a=await loadSeasons(i.tvid);const cur=S.items.get(i.id);if(a.length&&cur)await put({...cur,seasons:a,total:a.reduce((x,y)=>x+y,0)})}
+      }catch(e){}}
+  }finally{checkEpisodes.busy=false}
+  if(changed){saveMeta('eps',eps);render()}
+}
+function newEps(){const out=[];
+  for(const i of S.items.values()){if(i.cat!=='series'||!i.tvid||!['doing','done'].includes(i.status))continue;const o=epInfo(i),p=eps[i.tvid]?.prev;if(!o||!p)continue;
+    if(o.season)out.push({i,txt:`temporada ${o.season} de “${i.title}”`,key:'s:'+i.tvid+':'+p.s});
+    else if(i.status==='doing'&&o.fresh&&o.avail>0)out.push({i,txt:`“${i.title}” T${p.s} E${p.e}`,key:'e:'+i.tvid+':'+p.s+'x'+p.e})}
+  return out.filter(x=>!snooze[x.key])}
+function renderAgenda(){const el=$('agenda');if(S.mode==='wait'||cat!=='series'){el.hidden=true;return}
+  const td=today(),soon=dkey(new Date(Date.now()+14*864e5)),rows=[];
+  for(const i of S.items.values()){if(i.cat!=='series'||i.status==='drop'||!i.tvid)continue;const c=eps[i.tvid];if(!c)continue;const o=epInfo(i);
+    if(o.season)rows.push({o:0,i,t:`temporada ${o.season} disponível`,d:''});
+    else if(c.prev&&o.fresh&&i.status!=='want')rows.push({o:1,i,t:`T${c.prev.s} E${c.prev.e} saiu`+(o.avail>1?` · ${o.avail} para ver`:''),d:dayLbl(c.prev.d)});
+    if(c.next&&c.next.d>=td&&c.next.d<=soon)rows.push({o:2,i,t:`T${c.next.s} E${c.next.e}`+(c.next.e===1?' (estreia da temporada)':''),d:dayLbl(c.next.d),k:c.next.d})}
+  rows.sort((a,b)=>a.o-b.o||(a.k||'').localeCompare(b.k||''));
+  el.hidden=!rows.length;el.innerHTML=rows.length?'<h3>Agenda das séries</h3>'+rows.slice(0,8).map(r=>`<button type="button" data-id="${esc(r.i.id)}"><div><b>${esc(r.i.title)}</b> · ${esc(r.t)}</div><span>${esc(r.d)}</span></button>`).join(''):''}
+function streakChip(){if(S.mode==='wait')return '';const s=streak();return s.cur?`<span><b>${s.cur}</b>${s.cur===1?'dia seguido':'dias seguidos'}</span>`:''}
+
+/* ---------- sincronização (Firebase: login Google + Firestore) ---------- */
+const FBV='10.12.2';
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function validCfg(c){return !!c&&typeof c==='object'&&/^[\w-]{20,80}$/.test(c.apiKey||'')&&/^[a-z0-9.-]{3,100}$/.test(c.authDomain||'')&&/^[a-z0-9-]{3,60}$/.test(c.projectId||'')&&/^[\w:.-]{5,100}$/.test(c.appId||'')}
+function pickCfg(c){const o={apiKey:c.apiKey,authDomain:c.authDomain,projectId:c.projectId,appId:c.appId};
+  if(/^[a-z0-9.-]{3,100}$/.test(c.storageBucket||''))o.storageBucket=c.storageBucket;if(/^\d{3,30}$/.test(c.messagingSenderId||''))o.messagingSenderId=c.messagingSenderId;return o}
+function parseCfg(t){const m=String(t||'').match(/\{[\s\S]*\}/);if(!m)return null;
+  try{const j=JSON.parse(m[0].replace(/\/\/[^\n]*/g,'').replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*}/g,'}'));return validCfg(j)?pickCfg(j):null}catch(e){return null}}
+function authErr(e){const c=String(e&&e.code||'');
+  if(c==='auth/unauthorized-domain')return `Este endereço (${location.hostname}) não está autorizado no Firebase. Adicione em Authentication → Settings → Authorized domains.`;
+  if(c==='auth/operation-not-allowed')return 'O login com Google não está ativado. Ative em Authentication → Sign-in method.';
+  if(c==='auth/network-request-failed')return 'Sem internet para entrar agora.';
+  if(c==='auth/invalid-api-key'||c==='auth/api-key-not-valid.-please-pass-a-valid-api-key.')return 'A configuração do Firebase parece errada (apiKey inválida).';
+  return 'Não foi possível entrar'+(c?' ('+c+')':'')+'.'}
+function fsErr(e){const c=String(e&&e.code||'');
+  if(c==='permission-denied')return 'O Firestore recusou o acesso. Confira se as regras do arquivo firestore.rules foram publicadas.';
+  if(c==='unavailable')return 'Sem conexão com o servidor; vou tentar de novo sozinho.';
+  if(c==='failed-precondition'||c==='not-found')return 'O banco Firestore ainda não foi criado no projeto.';
+  return 'Erro ao sincronizar'+(c?' ('+c+')':'')+'.'}
+async function syncInit(){
+  const c=window.ESTANTE_FIREBASE||lsGet('estante.firebase');SY.cfg=validCfg(c)?pickCfg(c):null;
+  if(!SY.cfg||SY.ready||SY.loading){renderSyncDlg();return}
+  SY.loading=true;renderSyncDlg();
+  try{const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
+    const [ap,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    SY.A=A;SY.F=F;const app=ap.initializeApp(SY.cfg);SY.auth=A.getAuth(app);SY.fs=F.initializeFirestore(app,{ignoreUndefinedProperties:true});SY.ready=true;
+    A.getRedirectResult(SY.auth).catch(e=>{SY.msg=authErr(e);renderSyncDlg()});
+    A.onAuthStateChanged(SY.auth,u=>{SY.user=u||null;stopSync();if(u)startSync();render();renderSyncDlg()});
+  }catch(e){SY.msg='Não foi possível carregar a sincronização agora. Confira a internet e abra o app de novo.'}
+  SY.loading=false;renderSyncDlg();
+}
+function stopSync(){SY.unsub.forEach(f=>{try{f()}catch(e){}});SY.unsub=[];SY.col=SY.gdoc=null}
+function startSync(){const F=SY.F,uid=SY.user.uid;SY.col=F.collection(SY.fs,'users',uid,'items');SY.gdoc=F.doc(SY.fs,'users',uid,'meta','goals');SY.msg='Sincronizando…';
+  SY.unsub.push(F.onSnapshot(SY.col,snap=>{reconcile(snap.docs.map(d=>d.data()),snap.metadata.fromCache).catch(()=>{})},e=>{SY.msg=fsErr(e);renderSyncDlg()}));
+  SY.unsub.push(F.onSnapshot(SY.gdoc,snap=>{const r=snap.exists()?snap.data():null;
+    if(r&&+r.u>goalsU&&r.data&&typeof r.data==='object'){const g={};for(const [y,v] of Object.entries(r.data))if(/^\d{4}$/.test(y)&&v&&typeof v==='object'){g[y]={};CATS.forEach(c=>{if(+v[c.k]>0)g[y][c.k]=Math.min(999,Math.round(+v[c.k]))})}
+      goals=g;goalsU=+r.u;if(S.mode==='idb')tx('meta','readwrite',st=>st.put({k:'goals',data:goals,u:goalsU})).catch(()=>{});render()}
+    else if(goalsU&&(!r||goalsU>(+r.u||0)))pushGoals()},()=>{}));
+}
+async function reconcile(docs,fromCache){
+  const remote=new Map();for(const d of docs)if(d&&typeof d.id==='string')remote.set(d.id,d);
+  const down=[],gone=[];
+  for(const [id,r] of remote){const l=S.items.get(id),ru=+r.updated||0,t=SY.tomb[id]||0;
+    if(r.deleted){if(l&&(+l.updated||0)<=ru)gone.push(id);continue}
+    if(t){if(t>=ru){queuePush({id,deleted:true,updated:t});continue}delete SY.tomb[id]}
+    if(!CATS.some(c=>c.k===r.cat)||!STATUS.includes(r.status)||typeof r.title!=='string')continue;
+    if(!l||ru>(+l.updated||0))down.push(cleanItem(r));else if((+l.updated||0)>ru)queuePush(l)}
+  if(!fromCache){for(const [id,l] of S.items)if(!remote.has(id))queuePush(l);
+    for(const id of Object.keys(SY.tomb))if(!remote.has(id))queuePush({id,deleted:true,updated:SY.tomb[id]})}
+  if(down.length||gone.length){down.forEach(i=>S.items.set(i.id,i));gone.forEach(id=>S.items.delete(id));
+    if(S.mode==='idb'){try{await tx('items','readwrite',st=>{down.forEach(i=>st.put(i));gone.forEach(id=>st.delete(id))})}catch(e){}}}
+  if(!fromCache){SY.last=Date.now();if(!SY.pend.size)SY.msg=''}
+  saveMeta('tomb',SY.tomb);render();renderSyncDlg();
+}
+function queuePush(it){if(!SY.user||!SY.col||!it||!/^[\w.-]{1,120}$/.test(String(it.id)))return;SY.pend.set(it.id,it);clearTimeout(SY.t);SY.t=setTimeout(flushPush,700)}
+async function flushPush(){if(!SY.user||!SY.col||!SY.pend.size)return;const F=SY.F,list=[...SY.pend.values()];SY.pend.clear();
+  const chunks=[];let cur=[],size=0;for(const it of list){const n=JSON.stringify(it).length;if(cur.length&&(size+n>3e6||cur.length>=400)){chunks.push(cur);cur=[];size=0}cur.push(it);size+=n}if(cur.length)chunks.push(cur);
+  for(const ch of chunks){const b=F.writeBatch(SY.fs);ch.forEach(it=>b.set(F.doc(SY.col,it.id),it));
+    try{await b.commit();SY.last=Date.now();SY.msg=''}catch(e){SY.msg=fsErr(e);ch.forEach(it=>{if(!SY.pend.has(it.id))SY.pend.set(it.id,it)})}}
+  renderSyncDlg()}
+function pushGoals(){if(SY.user&&SY.gdoc&&goalsU)SY.F.setDoc(SY.gdoc,{data:goals,u:goalsU}).catch(()=>{})}
+async function syncNow(){if(!SY.user||!SY.col)return;SY.msg='Sincronizando…';renderSyncDlg();
+  try{const r=await SY.F.getDocs(SY.col);await reconcile(r.docs.map(d=>d.data()),false);await flushPush();if(!SY.msg)toast('Tudo sincronizado.')}catch(e){SY.msg=fsErr(e);renderSyncDlg()}}
+async function login(){if(!SY.ready||!SY.auth)return;const A=SY.A,p=new A.GoogleAuthProvider();SY.msg='';renderSyncDlg();
+  try{await A.signInWithPopup(SY.auth,p)}
+  catch(e){const c=String(e&&e.code||'');
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(c)){try{await A.signInWithRedirect(SY.auth,p)}catch(err){SY.msg=authErr(err)}}
+    else if(c!=='auth/popup-closed-by-user')SY.msg=authErr(e)}
+  renderSyncDlg()}
+function renderSyncDlg(){const b=$('yBody');if(!b)return;const msg=SY.msg?`<p class="note">${esc(SY.msg)}</p>`:'';
+  if(!SY.cfg){b.innerHTML=`<p>A sincronização usa o Firebase, do Google (gratuito para uso pessoal). Configure uma vez:</p>
+    <ol class="steps"><li>Em <b>console.firebase.google.com</b>, crie um projeto (por exemplo, minha-estante).</li>
+    <li>Em <b>Authentication → Sign-in method</b>, ative o <b>Google</b>.</li>
+    <li>Em <b>Authentication → Settings → Authorized domains</b>, adicione <b>${esc(location.hostname)}</b>.</li>
+    <li>Em <b>Firestore Database</b>, crie o banco e, na aba <b>Regras</b>, cole o conteúdo do arquivo <b>firestore.rules</b> do repositório e publique.</li>
+    <li>Em <b>Configurações do projeto → Seus apps</b>, adicione um app Web e copie o bloco <b>firebaseConfig</b>.</li></ol>
+    <div class="f"><label for="yCfg">Cole aqui o firebaseConfig</label><textarea id="yCfg" spellcheck="false" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, … };"></textarea></div>
+    ${msg}<button type="button" class="btn pri" data-y="savecfg">Salvar configuração</button>`;return}
+  if(!SY.ready){b.innerHTML=`<p>${SY.loading?'Carregando a sincronização…':'A sincronização não carregou.'}</p>${msg}${SY.loading?'':'<button type="button" class="btn" data-y="retry">Tentar de novo</button>'}`;return}
+  if(!SY.user){b.innerHTML=`<p>Entre com sua conta Google. Seus itens, metas e histórico ficam iguais em todos os aparelhos em que você entrar.</p>${msg}
+    <button type="button" class="btn pri" data-y="login">Entrar com Google</button>${window.ESTANTE_FIREBASE?'':'<button type="button" class="linkb" data-y="resetcfg">Trocar configuração</button>'}`;return}
+  const when=SY.last?new Date(SY.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  b.innerHTML=`<p>Conectado como <b>${esc(SY.user.email||SY.user.displayName||'sua conta')}</b>.</p>
+    <p class="hint">${SY.pend.size?'Enviando alterações…':when?'Última sincronização às '+esc(when)+'.':'Sincronizando…'} O app continua funcionando sem internet e envia tudo quando a conexão voltar.</p>${msg}
+    <button type="button" class="btn" data-y="now">Sincronizar agora</button><button type="button" class="btn" data-y="logout">Sair</button>`}
 
 /* ---------- backup ---------- */
 function exportBackup(){
@@ -849,6 +1084,8 @@ function cleanItem(i){
   if(i.status==='drop'&&isDate(i.dropped))o.dropped=i.dropped;
   if(+i.total>0){o.total=+i.total;o.cur=Math.max(0,Math.min(+i.total,+i.cur||0))}else if(+i.cur>0)o.cur=+i.cur;
   if(Array.isArray(i.seasons))o.seasons=i.seasons.map(Number).filter(n=>n>0&&n<1000).slice(0,100);
+  if(Array.isArray(i.log))o.log=i.log.filter(e=>e&&isDate(e.d)&&typeof e.k==='string').slice(-300).map(e=>{const x={d:e.d,k:String(e.k).slice(0,10)};
+    if(+e.t>0)x.t=+e.t;if(typeof e.v==='number'&&isFinite(e.v))x.v=e.v;if(typeof e.p==='number'&&isFinite(e.p))x.p=e.p;if(typeof e.r==='number')x.r=e.r;return x});
   if(+i.tvid>0)o.tvid=+i.tvid;if(typeof i.isbn==='string'&&normIsbn(i.isbn))o.isbn=normIsbn(i.isbn);if(+i.touched>0)o.touched=+i.touched;
   return o;
 }
@@ -860,9 +1097,9 @@ function importBackup(f){
     const ok=arr.filter(i=>i&&typeof i.id==='string'&&typeof i.title==='string'&&CATS.some(c=>c.k===i.cat)&&STATUS.includes(i.status)).map(cleanItem);
     if(j&&j.goals&&typeof j.goals==='object')for(const [y,g] of Object.entries(j.goals))if(/^\d{4}$/.test(y)&&g&&typeof g==='object'){
       goals[y]=goals[y]||{};CATS.forEach(c=>{if(+g[c.k]>0)goals[y][c.k]=Math.min(999,Math.round(+g[c.k]))})}
-    ok.forEach(i=>S.items.set(i.id,i));
-    if(S.mode==='idb'){try{await tx('items','readwrite',st=>ok.forEach(i=>st.put(i)));await tx('meta','readwrite',st=>st.put({k:'goals',data:goals}))}catch(e){toast('Não foi possível salvar tudo.');render();return}}
-    render();toast(ok.length+' itens importados.');
+    const now=Date.now();if(j&&j.goals&&typeof j.goals==='object'&&Object.keys(j.goals).length)goalsU=now;ok.forEach(i=>{i.updated=now;delete SY.tomb[i.id];S.items.set(i.id,i)});
+    if(S.mode==='idb'){try{await tx('items','readwrite',st=>ok.forEach(i=>st.put(i)));await tx('meta','readwrite',st=>{st.put({k:'goals',data:goals,u:goalsU});st.put({k:'tomb',data:SY.tomb})})}catch(e){toast('Não foi possível salvar tudo.');render();return}}
+    ok.forEach(queuePush);pushGoals();render();toast(ok.length+' itens importados.');
   };r.readAsText(f);
 }
 
@@ -912,10 +1149,10 @@ $('drop').addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
 document.addEventListener('paste',e=>{if(!$('ov').classList.contains('on'))return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();readFile(f)}});
 $('rmImg').addEventListener('click',()=>setImg('',false));
 $('cancel').addEventListener('click',close);
-const closers={ov:close,rov:()=>$('rov').classList.remove('on'),gov:()=>$('gov').classList.remove('on'),xov:()=>$('xov').classList.remove('on'),
+const closers={hov:()=>$('hov').classList.remove('on'),yov:()=>$('yov').classList.remove('on'),ov:close,rov:()=>$('rov').classList.remove('on'),gov:()=>$('gov').classList.remove('on'),xov:()=>$('xov').classList.remove('on'),
   uov:()=>{$('uov').classList.remove('on');uIt=null},sov:closeScan,nov:()=>$('nov').classList.remove('on')};
 Object.keys(closers).forEach(k=>$(k).addEventListener('click',e=>{if(e.target===$(k))closers[k]()}));
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;const k=['sov','uov','nov','xov','gov','rov','ov'].find(k=>$(k).classList.contains('on'));if(k)closers[k]()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const k=['sov','uov','nov','yov','hov','xov','gov','rov','ov'].find(k=>$(k).classList.contains('on'));if(k)closers[k]()});
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();const t=$('fTitle').value.trim();if(!t){$('fTitle').focus();toast('Dê um título.');return}
   if($('fTag').value.trim()){addTag($('fTag').value);$('fTag').value=''}
@@ -933,6 +1170,10 @@ $('form').addEventListener('submit',async e=>{
   if(st==='drop')it.dropped=(was&&was.status==='drop'&&isDate(was.dropped)&&was.dropped)||today();
   if(st==='done'){it.progress=100;it.rating=+$('fRate').value;it.done=$('fDate').value||today()}
   it.touched=(!was||was.status!==st||(+was.cur||0)!==(+it.cur||0)||(+was.progress||0)!==(+it.progress||0))?now:(was.touched||was.updated||now);
+  const lg=[],dn=()=>{const x={k:'done',r:it.rating};if(it.total>0){const dv=it.total-(+was?.cur||0);if(dv>0)x.v=dv}return x};
+  if(!was||was.status!==st){if(st==='doing')lg.push({k:'start'});if(st==='done')lg.push(dn());if(st==='drop')lg.push({k:'drop'})}
+  else if(st==='doing'){const dv=(+it.cur||0)-(+was.cur||0);if(it.total>0&&dv)lg.push({k:'prog',v:dv});else if(!(it.total>0)&&(+it.progress||0)!==(+was.progress||0))lg.push({k:'prog',p:+it.progress||0})}
+  it.log=[...(Array.isArray(was?.log)?was.log:[]),...lg.map(e=>({d:today(),t:now,...e}))].slice(-300);if(!it.log.length)delete it.log;
   close();
   try{await put(it);
     toast(!was?'Adicionado.':st==='done'&&was.status!=='done'?'Finalizado com nota '+fmt(it.rating)+'.':'Salvo.');
@@ -966,26 +1207,40 @@ $('uCancel').addEventListener('click',closers.uov);
 $('uform').addEventListener('submit',async e=>{e.preventDefault();if(!uIt)return;const it=S.items.get(uIt.id);closers.uov();if(!it)return;
   const t=+it.total||0,c=Math.max(0,+$('uCur').value||0),now=Date.now();
   if(t&&c>=t){open({...it,cur:t},'done');return}
-  undoItem={...it};await put({...it,cur:c,progress:t?Math.round(c/t*100):it.progress,updated:now,touched:now}).catch(()=>{});toast('Progresso salvo.',true)});
+  undoItem={...it};await put(addLog({...it,cur:c,progress:t?Math.round(c/t*100):it.progress,updated:now,touched:now},{k:'prog',v:c-(+it.cur||0)})).catch(()=>{});toast('Progresso salvo.',true)});
 $('scanBtn').addEventListener('click',openScan);
 $('sClose').addEventListener('click',closeScan);
 const goIsbn=()=>{const v=normIsbn($('sIsbn').value);if(!v){$('sMsg').textContent='ISBN inválido. Use os 10 ou 13 números (o de 13 começa com 978 ou 979).';return}stopScan();lookupIsbn(v)};
 $('sGo').addEventListener('click',goIsbn);$('sIsbn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();goIsbn()}});
 $('remBtn').addEventListener('click',openRem);
+$('histBtn').addEventListener('click',openHist);$('hClose').addEventListener('click',closers.hov);
+$('syncBtn').addEventListener('click',()=>{renderSyncDlg();$('yov').classList.add('on');if(SY.cfg&&!SY.ready&&!SY.loading)syncInit()});
+$('yClose').addEventListener('click',closers.yov);
+$('yBody').addEventListener('click',async e=>{const b=e.target.closest('[data-y]');if(!b)return;const a=b.dataset.y;
+  if(a==='login')login();
+  if(a==='logout'&&SY.auth){try{await SY.A.signOut(SY.auth)}catch(err){}toast('Você saiu. Os dados continuam neste aparelho.')}
+  if(a==='now')syncNow();
+  if(a==='retry'){SY.msg='';syncInit()}
+  if(a==='resetcfg'){lsSet('estante.firebase',null);location.reload()}
+  if(a==='savecfg'){const c=parseCfg($('yCfg').value);if(!c){SY.msg='Não reconheci a configuração. Copie o bloco firebaseConfig inteiro, com as chaves { }.';renderSyncDlg();return}
+    lsSet('estante.firebase',c);SY.msg='';syncInit()}});
+$('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&S.items.get(b.dataset.id))open(S.items.get(b.dataset.id))});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mode!=='wait'){render();checkEpisodes()}});
 $('nCancel').addEventListener('click',closers.nov);
 $('nTest').addEventListener('click',testNotif);
 $('nform').addEventListener('submit',async e=>{e.preventDefault();
-  const want={stale:$('nStale').checked,days:+$('nDays').value||14,goals:$('nGoals').checked,push:$('nPush').checked&&!$('nPush').disabled};
+  const want={stale:$('nStale').checked,days:+$('nDays').value||14,goals:$('nGoals').checked,eps:$('nEps').checked,streak:$('nStreak').checked,push:$('nPush').checked&&!$('nPush').disabled};
   if(want.push&&Notification.permission!=='granted'){let r='denied';try{r=await Notification.requestPermission()}catch(err){}if(r!=='granted'){want.push=false;toast('Sem permissão para notificações; os avisos ficam só dentro do app.')}}
   prefs=want;closers.nov();await saveMeta('settings',prefs);await syncPeriodic();render();if(!($('nPush').checked&&!want.push))toast('Lembretes salvos.')});
 $('nudge').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;
+  if(b.dataset.n==='see'&&!nudgeStale.length&&nudgeEps.length){cat='series';status=nudgeEps[0].i.status;tagF='';$('q').value='';history.replaceState(null,'','#series');render();$('agenda').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(b.dataset.n==='see'&&nudgeStale.length){cat=nudgeStale[0].cat;status='doing';tagF='';$('q').value='';history.replaceState(null,'','#'+cat);render();$('grid').scrollIntoView({behavior:'smooth',block:'start'});return}
-  const now=Date.now();nudgeStale.forEach(i=>snooze[i.id]=now);if(prefs.goals)snooze.__goals=now;saveMeta('snooze',snooze);render()});
+  const now=Date.now();nudgeStale.forEach(i=>snooze[i.id]=now);nudgeEps.forEach(x=>snooze[x.key]=now);if(prefs.goals)snooze.__goals=now;saveMeta('snooze',snooze);render()});
 $('expBtn').addEventListener('click',exportBackup);
 $('impFile').addEventListener('change',e=>{importBackup(e.target.files[0]);e.target.value=''});
 $('impLbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('impFile').click()}});
 
-render();initStore().then(syncPeriodic);
+render();initStore().then(()=>{syncPeriodic();syncInit();checkEpisodes()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
