@@ -7,5 +7,11 @@
 // Para ligar a sincronização em todos os aparelhos de uma vez, troque null pelo
 // objeto firebaseConfig do console, por exemplo:
 // window.ESTANTE_FIREBASE = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
-// Enquanto estiver null, dá para colar a configuração no próprio app (Mais → Sincronizar).
-window.ESTANTE_FIREBASE = null;
+window.ESTANTE_FIREBASE = {
+  apiKey: "AIzaSyDx1tgMRRUU-oYIRvmwpH_iTn5R0FCWOPo",
+  authDomain: "estante-ad46f.firebaseapp.com",
+  projectId: "estante-ad46f",
+  storageBucket: "estante-ad46f.firebasestorage.app",
+  messagingSenderId: "1020659351948",
+  appId: "1:1020659351948:web:8a90a380a94e1b4e3d16a9"
+};
