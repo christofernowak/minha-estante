@@ -1,6 +1,7 @@
 // Service worker da Minha Estante: funciona offline.
 // Ao mudar algum arquivo do app, aumente a versão abaixo para o celular baixar a atualização.
-const VERSION = 'estante-v1';
+const VERSION = 'estante-v2';
+const IMGS = 'estante-capas';
 const CORE = [
   './',
   './index.html',
@@ -18,7 +19,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== IMGS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -34,6 +35,17 @@ self.addEventListener('fetch', (e) => {
       fetch(req)
         .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)); return res; })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Capas de outros sites: guardadas para aparecer mesmo sem internet.
+  if (req.destination === 'image' && url.origin !== self.location.origin) {
+    e.respondWith(
+      caches.open(IMGS).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
+        return res;
+      })))
     );
     return;
   }

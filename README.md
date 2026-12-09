@@ -2,7 +2,9 @@
 
 App instalável para acompanhar livros, filmes, séries e jogos: o que você quer começar e o que já finalizou, com nota e capa.
 
-- Funciona offline depois do primeiro acesso.
+- Três listas por aba: **Quero começar**, **Iniciados** (com % de progresso) e **Finalizados** (com nota).
+- Capa automática: ao digitar o título, o app busca capas (Open Library e Google Books para livros, iTunes e Wikipedia para filmes, TVmaze e Wikipedia para séries, Wikipedia para jogos). O botão **Buscar capas** completa as que faltam.
+- Funciona offline depois do primeiro acesso. A busca de capas precisa de internet.
 - Os dados ficam salvos no próprio celular (IndexedDB). Use **Fazer backup** de vez em quando e guarde o arquivo `.json`.
 - **Importar** aceita o backup deste app e o da versão "Minha Estante" do claude.ai.
 
