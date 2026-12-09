@@ -1,6 +1,6 @@
 // Service worker da Minha Estante: funciona offline.
 // Ao mudar algum arquivo do app, aumente a versão abaixo para o celular baixar a atualização.
-const VERSION = 'estante-v2';
+const VERSION = 'estante-v3';
 const IMGS = 'estante-capas';
 const CORE = [
   './',

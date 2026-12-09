@@ -2,7 +2,13 @@
 
 App instalável para acompanhar livros, filmes, séries e jogos: o que você quer começar e o que já finalizou, com nota e capa.
 
-- Três listas por aba: **Quero começar**, **Iniciados** (com % de progresso) e **Finalizados** (com nota).
+- Quatro listas por aba: **Quero começar**, **Iniciados** (com % de progresso), **Finalizados** (com nota) e **Larguei** (com o motivo).
+- **Sortear o próximo** escolhe ao acaso um item da fila (respeita o filtro de etiqueta).
+- **Etiquetas** (plataforma, streaming, gênero) com filtro por aba.
+- **Reler / rever / jogar de novo**: guarda o histórico de cada finalização e mostra quantas vezes (2×, 3×…).
+- **Tempo para terminar**: dias entre "comecei" e "finalizei", com média por lista.
+- **Metas do ano** por categoria, com anel de progresso e aviso de ritmo.
+- **Retrospectiva**: imagem 1080×1920 do ano (totais, nota média, tempo médio, favoritos) para compartilhar ou baixar.
 - Capa automática: ao digitar o título, o app busca capas (Open Library e Google Books para livros, iTunes e Wikipedia para filmes, TVmaze e Wikipedia para séries, Wikipedia para jogos). O botão **Buscar capas** completa as que faltam.
 - Funciona offline depois do primeiro acesso. A busca de capas precisa de internet.
 - Os dados ficam salvos no próprio celular (IndexedDB). Use **Fazer backup** de vez em quando e guarde o arquivo `.json`.
