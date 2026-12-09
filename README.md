@@ -7,6 +7,9 @@ App instalável para acompanhar livros, filmes, séries e jogos: o que você que
 - **Etiquetas** (plataforma, streaming, gênero) com filtro por aba.
 - **Reler / rever / jogar de novo**: guarda o histórico de cada finalização e mostra quantas vezes (2×, 3×…).
 - **Tempo para terminar**: dias entre "comecei" e "finalizei", com média por lista.
+- **Progresso em unidades reais**: páginas (livros), temporada e episódio (séries, com a lista de episódios do TVmaze), minutos (filmes) e horas (jogos). O total é preenchido sozinho quando a fonte informa; os botões **Atualizar** e **+1 ep** avançam rápido.
+- **Escanear ISBN** (aba Livros): lê o código de barras pela câmera no Chrome do Android e preenche título, autor, ano, páginas e capa. Em navegadores sem leitor, dá para digitar o ISBN.
+- **Lembretes**: aviso dentro do app quando um item iniciado fica parado ou quando uma meta está atrasada. Com o app instalado no Android, também manda notificação com o app fechado (o sistema confere cerca de uma vez por dia).
 - **Metas do ano** por categoria, com anel de progresso e aviso de ritmo.
 - **Retrospectiva**: imagem 1080×1920 do ano (totais, nota média, tempo médio, favoritos) para compartilhar ou baixar.
 - Capa automática: ao digitar o título, o app busca capas (Open Library e Google Books para livros, iTunes e Wikipedia para filmes, TVmaze e Wikipedia para séries, Wikipedia para jogos). O botão **Buscar capas** completa as que faltam.

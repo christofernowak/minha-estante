@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minha Estante</title>
-<meta name="description" content="Livros, filmes, séries e jogos: o que quero começar, o que estou fazendo e o que já finalizei, com nota, metas do ano e retrospectiva.">
+<meta name="description" content="Livros, filmes, séries e jogos: o que quero começar, o que estou fazendo e o que já finalizei, com nota, progresso em páginas, episódios e horas, leitor de ISBN, lembretes, metas do ano e retrospectiva.">
 <meta name="theme-color" content="#d62828">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -47,6 +47,13 @@ button{cursor:pointer}
 .menu .hi{background:#fff;color:var(--red);border-color:#fff}
 .menu .hi:hover{background:#ffe9e9}
 .menu button:disabled{opacity:.6;cursor:wait}
+.more{position:relative}
+.more summary{list-style:none;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;padding:0 14px;min-height:40px;font-size:14px;font-weight:600;display:flex;align-items:center;cursor:pointer;white-space:nowrap}
+.more summary::-webkit-details-marker{display:none}
+.more[open] summary,.more summary:hover{background:rgba(255,255,255,.15)}
+.pop{position:absolute;right:0;top:46px;z-index:15;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:230px;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.menu .pop button,.menu .pop label{border:0;color:var(--ink);background:none;justify-content:flex-start;border-radius:8px;min-height:44px;font-size:15px}
+.menu .pop button:hover,.menu .pop label:hover{background:var(--line)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 20px;margin:18px 0 0;padding:0 0 18px;font-size:14px}
 .stats b{font-family:Archivo;font-size:20px;margin-right:4px}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--red)}
@@ -56,7 +63,7 @@ button{cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 .tab small{font-size:12px;font-weight:600;background:rgba(255,255,255,.22);padding:1px 7px;border-radius:99px}
 .tab[aria-selected=true] small{background:var(--line)}
-@media(max-width:560px){.thead{flex-direction:column}.menu{display:grid;grid-template-columns:1fr 1fr;width:100%}.menu button,.menu label{justify-content:center}}
+@media(max-width:560px){.thead{flex-direction:column}.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.menu>button,.more summary{justify-content:center}}
 </style>
 <header class="top">
   <div class="wrap">
@@ -65,9 +72,12 @@ button{cursor:pointer}
       <p>O que quero começar, o que estou fazendo e o que já terminei.</p></div>
       <div class="menu">
         <button type="button" class="hi" id="retroBtn">Retrospectiva</button>
-        <button type="button" id="fillBtn">Buscar capas</button>
-        <button type="button" id="expBtn">Backup</button>
-        <label tabindex="0" id="impLbl">Importar<input type="file" id="impFile" accept="application/json,.json" hidden></label>
+        <button type="button" id="remBtn">Lembretes</button>
+        <details class="more" id="more"><summary>Mais</summary><div class="pop">
+          <button type="button" id="fillBtn">Buscar capas que faltam</button>
+          <button type="button" id="expBtn">Fazer backup</button>
+          <label tabindex="0" id="impLbl">Importar backup<input type="file" id="impFile" accept="application/json,.json" hidden></label>
+        </div></details>
       </div>
     </div>
     <div class="stats" id="stats"></div>
@@ -76,6 +86,10 @@ button{cursor:pointer}
 </header>
 
 <style>
+.nudge{margin-top:18px;background:light-dark(#fff4d6,#2b2414);border:1px solid light-dark(#f2cf74,#5a4a20);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.nudge p{margin:0;flex:1 1 240px;font-size:15px}
+.nudge div{display:flex;gap:8px}
+.nudge button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:38px;font-size:14px;font-weight:600}
 .goals{padding:20px 0 4px}
 .ghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .ghead h2{font-size:20px}
@@ -90,6 +104,7 @@ button{cursor:pointer}
 .gcard .ok{color:var(--teal);font-weight:600}
 </style>
 <main class="wrap">
+  <section class="nudge" id="nudge" hidden></section>
   <section class="goals" id="goals"></section>
 
 <style>
@@ -106,13 +121,14 @@ button{cursor:pointer}
 .add,.rand{border:0;background:var(--red);color:#fff;font-weight:700;padding:0 20px;min-height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .add:hover{background:var(--redd)}
 .rand{background:var(--ink);color:var(--bg)}
+.scan{background:var(--teal);color:#fff}
 .tagbar{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .tagbar::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;min-height:36px;font-size:14px;font-weight:500;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
 .sum{font-size:14px;color:var(--mute);margin:6px 0 0}
 .note{font-size:13px;color:var(--mute);margin:4px 0 0;min-height:1em}
-@media(max-width:600px){.seg{flex:1 1 100%}.seg button{flex:1;padding:6px 2px;font-size:13px;flex-direction:column;gap:0;line-height:1.2}.seg .l{display:none}.seg .s{display:inline}.btns{flex:1 1 100%;margin:0}.btns button{flex:1}.sort{flex:none}}
+@media(max-width:600px){.seg{flex:1 1 100%}.seg button{flex:1;padding:6px 2px;font-size:13px;flex-direction:column;gap:0;line-height:1.2}.seg .l{display:none}.seg .s{display:inline}.btns{flex:1 1 100%;margin:0;flex-wrap:wrap}.btns button{flex:1}.btns .add{flex-basis:100%}.sort{flex:none}}
 </style>
   <div class="bar">
     <div class="seg" id="seg">
@@ -131,6 +147,7 @@ button{cursor:pointer}
     </select>
     <div class="btns">
       <button class="rand" id="randBtn" hidden>Sortear o próximo</button>
+      <button class="rand scan" id="scanBtn" hidden>Escanear ISBN</button>
       <button class="add" id="addBtn"><span aria-hidden="true">+</span> <span id="addLbl">Adicionar</span></button>
     </div>
   </div>
@@ -182,6 +199,8 @@ button{cursor:pointer}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .rate{display:flex;align-items:center;gap:14px}
 .rate input{flex:1;accent-color:var(--red);min-height:44px;padding:0;border:0;background:none}
+.rate input:disabled{opacity:.55}
+#progBox .row2{margin-bottom:8px}
 .rate output{font-family:Archivo;font-weight:800;font-size:34px;min-width:3ch;text-align:right;white-space:nowrap}
 .hint{font-size:13px;color:var(--mute);margin:-4px 0 0}
 .tagpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -222,8 +241,11 @@ button{cursor:pointer}
         </div>
         <div class="f"><label for="fStatus">Situação</label>
           <select id="fStatus"><option value="want">Quero começar</option><option value="doing">Iniciado</option><option value="done">Finalizado</option><option value="drop">Larguei</option></select></div>
-        <div class="f" id="progBox"><label for="fProg" id="fProgL">Quanto já fiz</label>
-          <div class="rate"><input type="range" id="fProg" min="0" max="100" step="5" value="0"><output id="pOut">0%</output></div></div>
+        <div class="f" id="progBox"><span class="lab" id="fProgL">Quanto já fiz</span>
+          <div class="row2" id="epBox"><div class="f"><label for="fSea">Temporada</label><select id="fSea"></select></div><div class="f"><label for="fEp">Último episódio visto</label><select id="fEp"></select></div></div>
+          <div class="row2" id="unitBox"><div class="f"><label for="fCur" id="fCurL">Página atual</label><input id="fCur" type="number" inputmode="decimal" min="0" step="any"></div><div class="f"><label for="fTot" id="fTotL">Total de páginas</label><input id="fTot" type="number" inputmode="decimal" min="0" step="any"></div></div>
+          <div class="rate"><input type="range" id="fProg" min="0" max="100" step="5" value="0" aria-label="Porcentagem"><output id="pOut">0%</output></div>
+          <p class="hint" id="unitHint"></p><button type="button" class="linkb" id="seaBtn" hidden>Buscar temporadas e episódios</button></div>
         <div class="row2" id="dateBox">
           <div class="f"><label for="fStart">Comecei em</label><input type="date" id="fStart"></div>
           <div class="f" id="endBox"><label for="fDate">Finalizei em</label><input type="date" id="fDate"></div>
@@ -301,6 +323,50 @@ button{cursor:pointer}
     </div>
   </div>
 </div>
+<style>
+.upd{width:min(420px,100%)}
+#uCur{font-family:Archivo,system-ui,sans-serif;font-size:34px;font-weight:800;min-height:64px}
+.ustep{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.scan{width:min(460px,100%)}
+.cam{position:relative;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;margin-bottom:12px}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:3px solid var(--sun);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.srow{display:flex;gap:8px}.srow input{flex:1}
+.tog{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.35;cursor:pointer;padding:4px 0}
+.tog input{width:22px;height:22px;flex:none;accent-color:var(--red);margin:0}
+.tog input:disabled+span{opacity:.5}
+</style>
+<div class="ov" id="uov" role="dialog" aria-modal="true" aria-labelledby="uT">
+  <form class="panel upd" id="uform" novalidate>
+    <h2 id="uT">Atualizar</h2>
+    <div class="f"><label for="uCur" id="uCurL">Página atual</label><input id="uCur" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="ustep" id="uSteps"></div>
+    <p class="hint" id="uHint"></p>
+    <div class="acts"><button type="button" class="btn" id="uCancel">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div>
+  </form>
+</div>
+<div class="ov" id="sov" role="dialog" aria-modal="true" aria-labelledby="sT">
+  <div class="panel scan">
+    <h2 id="sT">Escanear ISBN</h2>
+    <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video><div class="frame"></div></div>
+    <p class="hint" id="sMsg"></p>
+    <div class="f"><label for="sIsbn">Ou digite o ISBN</label><div class="srow"><input id="sIsbn" inputmode="numeric" autocomplete="off" placeholder="978…"><button type="button" class="btn" id="sGo">Buscar</button></div></div>
+    <div class="acts"><button type="button" class="btn" id="sClose">Fechar</button></div>
+  </div>
+</div>
+<div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="nt">
+  <form class="panel" id="nform" novalidate>
+    <h2 id="nt">Lembretes</h2>
+    <div class="fields">
+      <label class="tog"><input type="checkbox" id="nStale"><span>Avisar sobre itens iniciados que estão parados</span></label>
+      <div class="f"><label for="nDays">Considerar parado depois de</label><select id="nDays"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option><option value="60">60 dias</option></select></div>
+      <label class="tog"><input type="checkbox" id="nGoals"><span>Avisar quando eu estiver atrás do ritmo das metas</span></label>
+      <label class="tog"><input type="checkbox" id="nPush"><span>Mandar notificação no celular, mesmo com o app fechado</span></label>
+      <p class="hint" id="nInfo"></p>
+    </div>
+    <div class="acts"><button type="button" class="btn" id="nTest">Testar</button><button type="button" class="btn" id="nCancel">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
 <script>
@@ -337,6 +403,7 @@ const dTxt=n=>n===0?'no mesmo dia':n===1?'1 dia':n+' dias';
 const catOf=k=>CATS.find(c=>c.k===k)||CATS[0];
 const LS='estante.v1';
 const S={mode:'wait',items:new Map(),idb:null};
+let prefs={stale:true,days:14,goals:true,push:false},snooze={},fseasons=[],fshowId=0,fisbn='',uIt=null,nudgeStale=[];
 let goals={},cat=(location.hash.slice(1)||'livros'),status='want',tagF='',editing=null,img='',imgManual=false,undoItem=null,ftags=[];
 if(!CATS.some(c=>c.k===cat))cat='livros';
 
@@ -352,6 +419,8 @@ async function initStore(){
     const all=await tx('items','readonly',st=>st.getAll());
     S.items=new Map((all||[]).map(i=>[i.id,i]));
     const g=await tx('meta','readonly',st=>st.get('goals'));goals=(g&&g.data)||{};
+    const pr=await tx('meta','readonly',st=>st.get('settings'));if(pr&&pr.data)prefs={...prefs,...pr.data};
+    const sn=await tx('meta','readonly',st=>st.get('snooze'));snooze=(sn&&sn.data)||{};
     try{const old=JSON.parse(localStorage.getItem(LS)||'[]');if(old.length){await tx('items','readwrite',st=>old.forEach(i=>st.put(i)));old.forEach(i=>S.items.set(i.id,i));localStorage.removeItem(LS)}}catch(e){}
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   }catch(e){S.mode='mem';$('note').textContent='Este navegador não permite salvar dados. Use o modo normal (não anônimo).'}
@@ -365,6 +434,7 @@ async function del(id){
   S.items.delete(id);render();
   if(S.mode==='idb'){try{await tx('items','readwrite',st=>st.delete(id))}catch(e){toast('Não foi possível excluir.')}}
 }
+async function saveMeta(k,data){if(S.mode==='idb'){try{await tx('meta','readwrite',st=>st.put({k,data}))}catch(e){}}}
 async function saveGoals(){render();if(S.mode==='idb'){try{await tx('meta','readwrite',st=>st.put({k:'goals',data:goals}))}catch(e){toast('Não foi possível salvar as metas.')}}}
 
 /* ---------- finalizações (inclui releituras) ---------- */
@@ -373,6 +443,21 @@ function finishes(){const ev=[];
     if(i.status==='done'&&isDate(i.done))ev.push({it:i,done:i.done,rating:i.rating,started:i.started})}
   return ev}
 const timesDone=i=>(i.history||[]).length+(i.status==='done'?1:0);
+
+/* ---------- unidades reais de progresso ---------- */
+const UNITS={
+  livros:{cur:'Página atual',tot:'Total de páginas',steps:[10,25,50],suf:' pág.'},
+  filmes:{cur:'Minuto em que parei',tot:'Duração (minutos)',steps:[15,30,60],suf:' min'},
+  series:{cur:'Episódios vistos',tot:'Total de episódios',steps:[1,3,5],suf:' ep.'},
+  jogos:{cur:'Horas jogadas',tot:'Horas estimadas',steps:[1,2,5],suf:'h',dec:true}
+};
+const pctOf=i=>i.total>0?Math.min(100,Math.round((+i.cur||0)/i.total*100)):Math.max(0,Math.min(100,+i.progress||0));
+function epLabel(se,n){if(!n)return 'nenhum episódio';let a=0;for(let k=0;k<se.length;k++){if(n<=a+se[k])return `T${k+1} E${n-a}`;a+=se[k]}return 'tudo visto'}
+function unitTxt(i){if(!(i.total>0))return '';const c=+i.cur||0;
+  if(i.cat==='series')return (i.seasons&&i.seasons.length?epLabel(i.seasons,c)+' · ':'')+`${c} de ${i.total} ep.`;
+  if(i.cat==='livros')return `pág. ${c} de ${i.total}`;
+  if(i.cat==='jogos')return `${fmt(c)}h de ${fmt(i.total)}h`;
+  return `${c} de ${i.total} min`}
 
 /* ---------- busca de capas ---------- */
 const httpsU=u=>typeof u==='string'?u.replace(/^http:\/\//,'https://'):'';
@@ -387,17 +472,17 @@ async function wiki(lang,q,hint){
 }
 const SRC={
   livros:[
-    async q=>{const j=await getJSON('https://openlibrary.org/search.json?limit=8&fields=title,author_name,cover_i,first_publish_year&q='+encodeURIComponent(q));
-      return (j.docs||[]).filter(d=>d.cover_i).map(d=>({img:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,title:d.title,by:(d.author_name||[])[0]||'',year:String(d.first_publish_year||'')}))},
+    async q=>{const j=await getJSON('https://openlibrary.org/search.json?limit=8&fields=title,author_name,cover_i,first_publish_year,number_of_pages_median&q='+encodeURIComponent(q));
+      return (j.docs||[]).filter(d=>d.cover_i).map(d=>({img:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,title:d.title,by:(d.author_name||[])[0]||'',year:String(d.first_publish_year||''),pages:d.number_of_pages_median||0}))},
     async q=>{const j=await getJSON('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q='+encodeURIComponent('intitle:'+q));
-      return (j.items||[]).map(v=>v.volumeInfo||{}).filter(v=>v.imageLinks).map(v=>({img:httpsU(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail).replace('&edge=curl',''),title:v.title,by:(v.authors||[]).join(', '),year:(v.publishedDate||'').slice(0,4)}))}],
+      return (j.items||[]).map(v=>v.volumeInfo||{}).filter(v=>v.imageLinks).map(v=>({img:httpsU(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail).replace('&edge=curl',''),title:v.title,by:(v.authors||[]).join(', '),year:(v.publishedDate||'').slice(0,4),pages:v.pageCount||0}))}],
   filmes:[
     async q=>{const j=await jsonp('https://itunes.apple.com/search?media=movie&entity=movie&country=br&limit=8&term='+encodeURIComponent(q));
-      return (j.results||[]).filter(r=>r.artworkUrl100).map(r=>({img:httpsU(r.artworkUrl100).replace('100x100bb','600x900bb'),title:r.trackName,by:r.artistName||'',year:(r.releaseDate||'').slice(0,4)}))},
+      return (j.results||[]).filter(r=>r.artworkUrl100).map(r=>({img:httpsU(r.artworkUrl100).replace('100x100bb','600x900bb'),title:r.trackName,by:r.artistName||'',year:(r.releaseDate||'').slice(0,4),runtime:r.trackTimeMillis?Math.round(r.trackTimeMillis/60000):0}))},
     q=>wiki('en',q,'film'),q=>wiki('pt',q,'filme')],
   series:[
     async q=>{const j=await getJSON('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));
-      return (j||[]).map(x=>x.show).filter(s=>s&&s.image).map(s=>({img:httpsU(s.image.original||s.image.medium),title:s.name,by:s.network?.name||s.webChannel?.name||'',year:(s.premiered||'').slice(0,4)}))},
+      return (j||[]).map(x=>x.show).filter(s=>s&&s.image).map(s=>({img:httpsU(s.image.original||s.image.medium),title:s.name,by:s.network?.name||s.webChannel?.name||'',year:(s.premiered||'').slice(0,4),tvid:s.id}))},
     q=>wiki('en',q,'TV series')],
   jogos:[q=>wiki('en',q,'video game'),q=>wiki('pt',q,'jogo eletrônico')]
 };
@@ -438,7 +523,7 @@ function render(){
   const avg=rated.length?fmt(rated.reduce((a,e)=>a+e.rating,0)/rated.length):'–';
   const cnt=s=>all.filter(i=>i.status===s).length;
   $('stats').innerHTML=`<span><b>${cnt('want')}</b>na fila</span><span><b>${cnt('doing')}</b>iniciados</span><span><b>${ev.length}</b>finalizados</span><span><b>${avg}</b>nota média</span>`;
-  renderGoals();
+  renderGoals();renderNudge();
   STATUS.forEach(s=>$('c-'+s).textContent=list(cat,s).length);
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===status));
   $('addLbl').textContent='Adicionar '+C.one;
@@ -450,17 +535,17 @@ function render(){
   $('tagbar').innerHTML=tags.length?`<button class="chip" data-tag="" aria-pressed="${!tagF}">Todas</button>`+tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${t===tagF}">${esc(t)}</button>`).join(''):'';
   if(S.mode==='wait')return;
   let a=visible();
-  $('randBtn').hidden=!(status==='want'&&a.length>1);
+  $('randBtn').hidden=!(status==='want'&&a.length>1);$('scanBtn').hidden=cat!=='livros';
   // resumo da lista
   let sum='';
-  if(status==='doing'&&a.length)sum=`Progresso médio: ${Math.round(a.reduce((s,i)=>s+(+i.progress||0),0)/a.length)}%`;
+  if(status==='doing'&&a.length)sum=`Progresso médio: ${Math.round(a.reduce((s,i)=>s+pctOf(i),0)/a.length)}%`;
   if(status==='done'&&a.length){const r=a.filter(i=>typeof i.rating==='number'),d=a.map(i=>days(i.started,i.done)).filter(n=>n!==null);
     sum=[r.length?'Nota média '+fmt(r.reduce((s,i)=>s+i.rating,0)/r.length):'',d.length?'em média '+dTxt(Math.round(d.reduce((s,n)=>s+n,0)/d.length))+' para terminar':''].filter(Boolean).join(' · ')}
   if(status==='drop'&&a.length)sum=`${a.length} ${a.length===1?C.one+' largado':'largados'}. Toque em “▶ Retomar” se quiser voltar.`;
   $('sum').textContent=sum;
   const so=$('sort').value;
   a.sort(so==='title'?(x,y)=>x.title.localeCompare(y.title,'pt'):so==='rating'?(x,y)=>(y.rating??-1)-(x.rating??-1):so==='year'?(x,y)=>(+y.year||0)-(+x.year||0)
-    :so==='progress'?(x,y)=>(y.progress||0)-(x.progress||0):(x,y)=>(status==='done'?(y.done||'').localeCompare(x.done||''):0)||(y.updated||0)-(x.updated||0));
+    :so==='progress'?(x,y)=>pctOf(y)-pctOf(x):(x,y)=>(status==='done'?(y.done||'').localeCompare(x.done||''):0)||(y.updated||0)-(x.updated||0));
   if(!a.length){
     const q=$('q').value.trim();
     $('grid').innerHTML=q||tagF?`<div class="empty"><h2>Nada encontrado</h2>Nenhum ${C.one} com esse filtro nesta lista.</div>`
@@ -471,15 +556,16 @@ function render(){
     return;
   }
   $('grid').innerHTML=a.map(i=>{
-    const p=Math.max(0,Math.min(100,+i.progress||0)),n=timesDone(i);
+    const p=pctOf(i),n=timesDone(i);
     const badge=i.status==='done'&&typeof i.rating==='number'?`<span class="badge">★ ${fmt(i.rating)}</span>`
       :i.status==='doing'?`<span class="badge pc">${p}%</span><span class="prog"><i style="width:${p}%"></i></span>`
       :i.status==='drop'?`<span class="badge dr">parei em ${p}%</span>`:'';
     const rep=n>1?`<span class="rep">${n}×</span>`:'';
-    const meta=[i.by,i.year,i.status==='done'?mY(i.done):'',i.status==='drop'?i.reason:''].filter(Boolean).map(esc).join(' · ');
+    const ut=(i.status==='doing'||i.status==='drop')?unitTxt(i):'';
+    const meta=ut?esc(ut):[i.by,i.year,i.status==='done'?mY(i.done):'',i.status==='drop'?i.reason:''].filter(Boolean).map(esc).join(' · ');
     const id=esc(i.id);
     const qk=i.status==='want'?`<button class="quick" data-act="start" data-id="${id}">▶ Comecei</button>`
-      :i.status==='doing'?`<button class="quick" data-act="plus" data-id="${id}">+10%</button><button class="quick" data-act="fin" data-id="${id}">✓ Finalizei</button>`
+      :i.status==='doing'?(i.cat==='series'&&i.total>0?`<button class="quick" data-act="ep" data-id="${id}">+1 ep</button>`:i.total>0?`<button class="quick" data-act="upd" data-id="${id}">Atualizar</button>`:`<button class="quick" data-act="plus" data-id="${id}">+10%</button>`)+`<button class="quick" data-act="fin" data-id="${id}">✓ Finalizei</button>`
       :i.status==='done'?`<button class="quick" data-act="again" data-id="${id}">${catOf(i.cat).again}</button>`
       :`<button class="quick" data-act="resume" data-id="${id}">▶ Retomar</button>`;
     return `<div class="${i.status==='drop'?'dropped':''}"><button class="card" data-id="${id}"><div class="cover">${coverHTML(i,C)}${rep}${badge}</div><h3>${esc(i.title)}</h3><div class="meta">${meta||'&nbsp;'}</div></button><div class="qrow">${qk}</div></div>`;
@@ -494,7 +580,28 @@ function markStrip(){document.querySelectorAll('#strip button').forEach(b=>{cons
 function syncStatus(){const s=$('fStatus').value;
   $('progBox').hidden=!(s==='doing'||s==='drop');$('fProgL').textContent=s==='drop'?'Parei em':'Quanto já fiz';
   $('dateBox').hidden=s==='want';$('endBox').hidden=s!=='done';$('doneBox').hidden=s!=='done';$('dropBox').hidden=s!=='drop';
-  if(s!=='want'&&!$('fStart').value)$('fStart').value=today();if(s==='done'&&!$('fDate').value)$('fDate').value=today();syncTook()}
+  if(s!=='want'&&!$('fStart').value)$('fStart').value=today();if(s==='done'&&!$('fDate').value)$('fDate').value=today();syncTook();syncUnits()}
+function curVal(){const c=editing?.cat||cat;if(c==='series'&&fseasons.length){const n=+$('fSea').value||1;return fseasons.slice(0,n-1).reduce((a,b)=>a+b,0)+(+$('fEp').value||0)}return Math.max(0,+$('fCur').value||0)}
+function totVal(){const c=editing?.cat||cat;return c==='series'&&fseasons.length?fseasons.reduce((a,b)=>a+b,0):Math.max(0,+$('fTot').value||0)}
+function fillEp(sel){const n=fseasons[(+$('fSea').value||1)-1]||0;$('fEp').innerHTML=Array.from({length:n+1},(_,k)=>`<option value="${k}">${k?'Episódio '+k:'Nenhum'}</option>`).join('');$('fEp').value=String(Math.min(sel||0,n))}
+function setSeasons(arr,cur){fseasons=arr;let s=1,e=0,a=0;const t=Math.max(0,cur||0);
+  for(let k=0;k<arr.length;k++){s=k+1;if(t<=a+arr[k]){e=t-a;break}a+=arr[k];e=arr[k]}
+  $('fSea').innerHTML=arr.map((n,k)=>`<option value="${k+1}">Temporada ${k+1}</option>`).join('');$('fSea').value=String(s);fillEp(e);syncUnits()}
+function syncUnits(){const c=editing?.cat||cat,U=UNITS[c],ser=c==='series'&&fseasons.length>0;
+  $('epBox').hidden=!ser;$('unitBox').hidden=ser;$('seaBtn').hidden=!(c==='series'&&!ser);
+  $('fCurL').textContent=U.cur;$('fTotL').textContent=U.tot;$('fCur').step=$('fTot').step=U.dec?'0.5':'1';
+  const t=totVal(),v=curVal();
+  if(t>0){const p=Math.min(100,Math.round(v/t*100));$('fProg').value=p;$('fProg').disabled=true;$('pOut').textContent=p+'%';
+    $('unitHint').textContent=ser?`${epLabel(fseasons,v)} · ${v} de ${t} episódios`:`${fmt(v)} de ${fmt(t)}${U.suf}`}
+  else{$('fProg').disabled=false;$('pOut').textContent=$('fProg').value+'%';$('unitHint').textContent='Preencha o total para o progresso ser calculado sozinho, ou use a barra.'}}
+async function loadSeasons(id){const eps=await getJSON(`https://api.tvmaze.com/shows/${encodeURIComponent(id)}/episodes`);const by={};
+  for(const e of eps||[])if(e&&e.season>0&&e.number>0)by[e.season]=Math.max(by[e.season]||0,e.number);
+  const n=Math.max(0,...Object.keys(by).map(Number));return Array.from({length:n},(_,k)=>by[k+1]||0).filter(x=>x>0)}
+async function findSeasons(){const t=$('fTitle').value.trim();if(!fshowId&&!t){toast('Digite o título primeiro.');return}
+  $('unitHint').textContent='Buscando temporadas…';
+  try{if(!fshowId){const s=await getJSON('https://api.tvmaze.com/singlesearch/shows?q='+encodeURIComponent(t));fshowId=s&&s.id||0}
+    const a=fshowId?await loadSeasons(fshowId):[];if(a.length)setSeasons(a,curVal());else{syncUnits();toast('Não encontrei os episódios dessa série.')}}
+  catch(e){syncUnits();toast('Não foi possível buscar as temporadas agora.')}}
 function syncTook(){const n=$('fStatus').value==='done'?days($('fStart').value,$('fDate').value):null;$('took').textContent=n===null?'':'Levou '+dTxt(n)+'.';$('took').hidden=n===null}
 function renderTagPick(){const c=editing?.cat||cat,opts=[...new Set([...TAGS[c],...ftags])];
   $('tagpick').innerHTML=opts.map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="${ftags.includes(t)}">${esc(t)}</button>`).join('')}
@@ -502,6 +609,8 @@ function addTag(t){t=t.trim().replace(/\s+/g,' ').slice(0,30);if(t&&!ftags.inclu
 function pick(n){const c=found[n];if(!c)return;setImg(c.kept||c.img,false);
   if(c.by&&(!$('fBy').value||$('fBy').dataset.auto)){$('fBy').value=c.by;$('fBy').dataset.auto='1'}
   if(c.year&&(!$('fYear').value||$('fYear').dataset.auto)){$('fYear').value=c.year;$('fYear').dataset.auto='1'}
+  const tot=c.pages||c.runtime;if(tot&&(!$('fTot').value||$('fTot').dataset.auto)){$('fTot').value=tot;$('fTot').dataset.auto='1';syncUnits()}
+  if(c.tvid&&!fseasons.length){fshowId=c.tvid;loadSeasons(c.tvid).then(a=>{if(a.length&&!fseasons.length&&fshowId===c.tvid)setSeasons(a,+$('fCur').value||0)}).catch(()=>{})}
   if(!c.kept)keepImg(c.img).then(d=>{if(!d)return;c.kept=d;if(img===c.img){img=d;markStrip()}});
 }
 async function searchCovers(auto){
@@ -514,13 +623,15 @@ async function searchCovers(auto){
   $('cStat').textContent=r.failed?'não foi possível buscar agora':found.length?'— toque para escolher':'nenhuma encontrada';
   if(found.length&&auto&&!imgManual&&(!img||!editing?.img))pick(0);else markStrip();
 }
-function open(it,force){
+function open(it,force,pre){
   const C=catOf(it?.cat||cat);editing=it||null;
   $('mt').textContent=it?(force==='done'?'Finalizar '+C.one:'Editar '+C.one):'Adicionar '+C.one;
   $('fByL').textContent=C.by;$('fTitle').value=it?.title||'';$('fBy').value=it?.by||'';$('fYear').value=it?.year||'';
   delete $('fBy').dataset.auto;delete $('fYear').dataset.auto;
   $('fStatus').value=force||(it?.status||status);
   $('fProg').value=it?.progress||0;$('pOut').textContent=$('fProg').value+'%';$('fStart').value=it?.started||'';
+  $('fCur').value=it&&it.cur!=null?it.cur:'';$('fTot').value=it?.total||'';delete $('fTot').dataset.auto;
+  fshowId=it?.tvid||0;fisbn=it?.isbn||'';fseasons=[];if(it?.seasons?.length&&(it.cat==='series'))setSeasons(it.seasons,+it.cur||0);
   $('fRate').value=it?.rating??8;$('rOut').textContent=fmt(+$('fRate').value);$('fDate').value=it?.done||'';
   $('fReason').value=it?.reason||'';$('fNote').value=it?.note||'';$('delBtn').hidden=!it;$('fTag').value='';
   ftags=[...(it?.tags||(tagF&&!it?[tagF]:[]))];renderTagPick();
@@ -528,8 +639,11 @@ function open(it,force){
   $('hist').textContent=h.length?`Já ${C.times} antes: `+h.map(x=>mY(x.done)+(typeof x.rating==='number'?' (★ '+fmt(x.rating)+')':'')).join(', ')+'.':'';
   found=[];$('strip').innerHTML='';$('cStat').textContent='';searchSeq++;
   setImg(it?.img,!!it?.img);syncStatus();
+  if(pre){$('fTitle').value=pre.title||'';$('fBy').value=pre.by||'';$('fYear').value=pre.year||'';if(pre.total){$('fTot').value=pre.total}fisbn=pre.isbn||'';
+    if(pre.img){setImg(pre.img,false);keepImg(pre.img).then(d=>{if(d&&img===pre.img)img=d})}}
+  syncUnits();
   $('ov').classList.add('on');setTimeout(()=>(force==='done'?$('fRate'):$('fTitle')).focus(),30);
-  if(it&&!it.img)searchCovers(true);
+  if((it&&!it.img)||(pre&&!pre.img&&pre.title))searchCovers(true);
 }
 function close(){$('ov').classList.remove('on');editing=null;searchSeq++}
 function readFile(f){
@@ -542,15 +656,25 @@ function without(o,...ks){const c={...o};ks.forEach(k=>delete c[k]);return c}
 /* ---------- ações rápidas ---------- */
 async function quick(act,id){
   const it=S.items.get(id);if(!it)return;const now=Date.now();
-  if(act==='start'){undoItem={...it};await put({...it,status:'doing',progress:it.progress||0,started:today(),updated:now}).catch(()=>{});toast('Movido para Iniciados.',true)}
-  if(act==='resume'){undoItem={...it};await put({...without(it,'reason'),status:'doing',updated:now}).catch(()=>{});toast('De volta aos Iniciados.',true)}
+  if(act==='start'){undoItem={...it};await put({...it,status:'doing',progress:it.progress||0,started:today(),updated:now,touched:now}).catch(()=>{});toast('Movido para Iniciados.',true)}
+  if(act==='resume'){undoItem={...it};await put({...without(it,'reason'),status:'doing',updated:now,touched:now}).catch(()=>{});toast('De volta aos Iniciados.',true)}
   if(act==='again'){undoItem={...it};const h=[...(it.history||[]),{done:it.done,rating:it.rating,started:it.started}];
-    await put({...without(it,'done','rating'),history:h,status:'doing',progress:0,started:today(),updated:now}).catch(()=>{});toast('De novo! Está em Iniciados.',true)}
+    await put({...without(it,'done','rating'),history:h,status:'doing',progress:0,cur:0,started:today(),updated:now,touched:now}).catch(()=>{});toast('De novo! Está em Iniciados.',true)}
   if(act==='plus'){const p=Math.min(100,(+it.progress||0)+10);
     if(p>=100){open({...it,progress:100},'done');return}
-    await put({...it,progress:p,updated:now}).catch(()=>{});toast(it.title+': '+p+'%')}
+    await put({...it,progress:p,updated:now,touched:now}).catch(()=>{});toast(it.title+': '+p+'%')}
+  if(act==='ep'){const t=+it.total||0,c=Math.min(t,(+it.cur||0)+1);if(t&&c>=t){open({...it,cur:t},'done');return}
+    undoItem={...it};await put({...it,cur:c,progress:t?Math.round(c/t*100):it.progress,updated:now,touched:now}).catch(()=>{});
+    toast(it.title+': '+(it.seasons&&it.seasons.length?epLabel(it.seasons,c):c+' ep.'),true)}
+  if(act==='upd')openUpd(it);
   if(act==='fin')open(it,'done');
 }
+
+/* ---------- atualizar progresso (páginas, minutos, horas) ---------- */
+function openUpd(it){uIt=it;const U=UNITS[it.cat];$('uT').textContent=it.title;$('uCurL').textContent=U.cur;$('uCur').step=U.dec?'0.5':'1';$('uCur').value=+it.cur||0;
+  $('uSteps').innerHTML=U.steps.map(v=>`<button type="button" class="chip" data-s="${v}">+${fmt(v)}${U.suf}</button>`).join('');uHint();$('uov').classList.add('on');setTimeout(()=>$('uCur').select(),30)}
+function uHint(){if(!uIt)return;const U=UNITS[uIt.cat],t=+uIt.total||0,c=+$('uCur').value||0;$('uHint').textContent=t?`de ${fmt(t)}${U.suf} · ${Math.min(100,Math.round(c/t*100))}%`:''}
+
 
 /* ---------- sortear o próximo ---------- */
 let rPick=null;
@@ -637,6 +761,77 @@ async function makeRetro(){
 }
 function saveBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
+/* ---------- escanear ISBN ---------- */
+let stream=null,scanT=null,detector=null;
+const normIsbn=x=>{const v=String(x||'').replace(/[^0-9Xx]/g,'').toUpperCase();return /^(97[89]\d{10}|\d{9}[\dX])$/.test(v)?v:''};
+async function openScan(){
+  $('sov').classList.add('on');$('sIsbn').value='';$('cam').hidden=true;
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){$('sMsg').textContent='Este navegador não lê código de barras pela câmera. Digite o ISBN: ele fica atrás do livro, acima do código de barras.';return}
+  $('sMsg').textContent='Abrindo a câmera…';
+  try{const f=await BarcodeDetector.getSupportedFormats();if(!f.includes('ean_13'))throw new Error('fmt');
+    detector=new BarcodeDetector({formats:['ean_13']});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(!$('sov').classList.contains('on')){stopScan();return}
+    const v=$('vid');v.srcObject=stream;$('cam').hidden=false;await v.play();$('sMsg').textContent='Aponte para o código de barras atrás do livro.';scanLoop();
+  }catch(e){stopScan();$('cam').hidden=true;$('sMsg').textContent=e&&e.name==='NotAllowedError'?'Sem permissão para usar a câmera. Libere nas configurações do navegador ou digite o ISBN.':'Não foi possível usar a câmera. Digite o ISBN.'}
+}
+function scanLoop(){scanT=setTimeout(async()=>{if(!stream)return;
+  try{const r=await detector.detect($('vid'));const c=r.map(x=>x.rawValue).find(v=>/^97[89]\d{10}$/.test(v));
+    if(c){if(navigator.vibrate)navigator.vibrate(60);stopScan();lookupIsbn(c);return}}catch(e){}
+  scanLoop()},250)}
+function stopScan(){clearTimeout(scanT);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$('vid');if(v)v.srcObject=null}
+function closeScan(){stopScan();$('sov').classList.remove('on')}
+async function lookupIsbn(isbn){
+  const dup=[...S.items.values()].find(i=>i.isbn===isbn);
+  if(dup){closeScan();cat='livros';status=dup.status;render();open(dup);toast('Esse livro já está na sua estante.');return}
+  $('sMsg').textContent='Buscando o livro '+isbn+'…';
+  if(!navigator.onLine){$('sMsg').textContent='Sem internet para buscar o livro.';return}
+  const [ol,gb]=await Promise.allSettled([getJSON(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),getJSON('https://www.googleapis.com/books/v1/volumes?q=isbn:'+isbn)]);
+  const o=ol.status==='fulfilled'&&ol.value?ol.value['ISBN:'+isbn]:null,g=gb.status==='fulfilled'&&gb.value&&gb.value.items?(gb.value.items[0]||{}).volumeInfo:null;
+  if(!o&&!g){$('sMsg').textContent='Não encontrei esse ISBN ('+isbn+'). Confira os números ou adicione o livro pelo título.';$('cam').hidden=true;return}
+  const gImg=g&&g.imageLinks?httpsU(g.imageLinks.thumbnail||g.imageLinks.smallThumbnail).replace('&edge=curl',''):'';
+  const oImg=o&&o.cover?(o.cover.large||o.cover.medium||''):'';
+  const d={isbn,title:(g&&g.title)||(o&&o.title)||'',by:(g&&g.authors||[]).join(', ')||(o&&o.authors||[]).map(a=>a.name).join(', '),
+    year:((g&&g.publishedDate)||'').slice(0,4)||((String(o&&o.publish_date||'').match(/\d{4}/)||[])[0]||''),
+    total:+((g&&g.pageCount)||(o&&o.number_of_pages)||0)||0,img:[oImg,gImg].find(u=>okImg(u)&&u.startsWith('https://'))||''};
+  closeScan();cat='livros';history.replaceState(null,'','#livros');render();open(null,null,d);
+}
+
+/* ---------- lembretes ---------- */
+const canPeriodic=()=>'serviceWorker' in navigator&&typeof ServiceWorkerRegistration!=='undefined'&&'periodicSync' in ServiceWorkerRegistration.prototype;
+const yearFrac=()=>{const d=new Date(),a=new Date(d.getFullYear(),0,1),b=new Date(d.getFullYear()+1,0,1);return (d-a)/(b-a)};
+function staleItems(){const now=Date.now(),lim=prefs.days*864e5;return [...S.items.values()].filter(i=>i.status==='doing'&&now-(i.touched||i.updated||0)>lim&&now-(snooze[i.id]||0)>lim)}
+function behind(){const y=String(new Date().getFullYear()),g=goals[y]||{},f=yearFrac(),ev=finishes().filter(e=>e.done.startsWith(y));
+  return CATS.filter(c=>+g[c.k]>0).map(c=>{const n=ev.filter(e=>e.it.cat===c.k).length,goal=+g[c.k];return {c,n,goal,late:goal*f-n}}).filter(o=>o.n<o.goal&&o.late>0.5).map(o=>({...o,gap:Math.ceil(o.late)}))}
+function renderNudge(){
+  if(S.mode==='wait'){$('nudge').hidden=true;return}
+  const st=prefs.stale?staleItems():[],bh=prefs.goals&&Date.now()-(snooze.__goals||0)>7*864e5?behind():[];nudgeStale=st;
+  const parts=[];
+  if(st.length)parts.push(st.length===1?`“${esc(st[0].title)}” está parado há mais de ${prefs.days} dias.`:`${st.length} itens iniciados estão parados há mais de ${prefs.days} dias: ${st.slice(0,3).map(i=>'“'+esc(i.title)+'”').join(', ')}${st.length>3?'…':''}`);
+  if(bh.length)parts.push('Atrás do ritmo das metas: '+bh.map(o=>`${o.c.name} (faltam ${o.gap})`).join(', ')+'.');
+  $('nudge').hidden=!parts.length;if(!parts.length){$('nudge').innerHTML='';return}
+  $('nudge').innerHTML=`<p>${parts.join('<br>')}</p><div>${st.length?'<button type="button" data-n="see">Ver</button>':''}<button type="button" data-n="ok">Dispensar</button></div>`;
+}
+function remInfo(){
+  if(!('Notification' in window))return 'Este navegador não mostra notificações. Os avisos aparecem dentro do app, quando você abrir.';
+  if(Notification.permission==='denied')return 'As notificações estão bloqueadas para este app. Libere nas configurações do navegador para receber avisos com o app fechado.';
+  return canPeriodic()?'Com o app instalado, o Android confere sua estante mais ou menos uma vez por dia (ele escolhe o horário). Os avisos também aparecem dentro do app.'
+    :'Neste aparelho os avisos aparecem quando você abrir o app. Com ele fechado, o sistema não permite conferir.'}
+function openRem(){$('nStale').checked=prefs.stale;$('nDays').value=String(prefs.days);$('nGoals').checked=prefs.goals;
+  $('nPush').checked=prefs.push&&canPeriodic();$('nPush').disabled=!canPeriodic()||!('Notification' in window);$('nInfo').textContent=remInfo();$('nov').classList.add('on')}
+async function syncPeriodic(){if(!canPeriodic())return;try{const reg=await navigator.serviceWorker.ready;
+  if(prefs.push&&(prefs.stale||prefs.goals)){let ok=true;try{const p=await navigator.permissions.query({name:'periodic-background-sync'});ok=p.state==='granted'}catch(e){}
+    if(ok)await reg.periodicSync.register('estante-lembretes',{minInterval:864e5})}
+  else await reg.periodicSync.unregister('estante-lembretes')}catch(e){}}
+async function testNotif(){
+  if(!('Notification' in window)){toast('Este navegador não mostra notificações.');return}
+  let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch(e){}}
+  if(p!=='granted'){toast('Sem permissão para notificações.');return}
+  const opt={body:'É assim que seus lembretes vão aparecer.',icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'estante-teste'};
+  try{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(no,3000))]);await reg.showNotification('Minha Estante',opt)}
+  catch(e){try{new Notification('Minha Estante',opt)}catch(err){toast('Não foi possível mostrar a notificação.')}}
+}
+
 /* ---------- backup ---------- */
 function exportBackup(){
   const data=JSON.stringify({app:'minha-estante',v:3,exported:new Date().toISOString(),goals,items:[...S.items.values()]});
@@ -652,6 +847,9 @@ function cleanItem(i){
   if(i.status==='done'){if(typeof i.rating==='number')o.rating=i.rating;o.done=isDate(i.done)?i.done:''}
   if(i.status==='drop'&&i.reason)o.reason=String(i.reason).slice(0,200);
   if(i.status==='drop'&&isDate(i.dropped))o.dropped=i.dropped;
+  if(+i.total>0){o.total=+i.total;o.cur=Math.max(0,Math.min(+i.total,+i.cur||0))}else if(+i.cur>0)o.cur=+i.cur;
+  if(Array.isArray(i.seasons))o.seasons=i.seasons.map(Number).filter(n=>n>0&&n<1000).slice(0,100);
+  if(+i.tvid>0)o.tvid=+i.tvid;if(typeof i.isbn==='string'&&normIsbn(i.isbn))o.isbn=normIsbn(i.isbn);if(+i.touched>0)o.touched=+i.touched;
   return o;
 }
 function importBackup(f){
@@ -679,7 +877,7 @@ async function fillAll(){
     const it=miss[k];try{const r=await findCovers(it.cat,it.title);const c=r.list[0];
       if(c){const d=await keepImg(c.img);const cur=S.items.get(it.id);if(cur&&!okImg(cur.img)&&d){await put({...cur,img:d,by:cur.by||c.by,year:cur.year||c.year});n++}}}catch(e){}
   }
-  b.disabled=false;b.textContent='Buscar capas';toast(n?`${n} de ${miss.length} capas adicionadas.`:'Nenhuma capa encontrada.');
+  b.disabled=false;b.textContent='Buscar capas que faltam';toast(n?`${n} de ${miss.length} capas adicionadas.`:'Nenhuma capa encontrada.');
 }
 
 /* ---------- eventos ---------- */
@@ -714,9 +912,10 @@ $('drop').addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
 document.addEventListener('paste',e=>{if(!$('ov').classList.contains('on'))return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();readFile(f)}});
 $('rmImg').addEventListener('click',()=>setImg('',false));
 $('cancel').addEventListener('click',close);
-const closers={ov:close,rov:()=>$('rov').classList.remove('on'),gov:()=>$('gov').classList.remove('on'),xov:()=>$('xov').classList.remove('on')};
+const closers={ov:close,rov:()=>$('rov').classList.remove('on'),gov:()=>$('gov').classList.remove('on'),xov:()=>$('xov').classList.remove('on'),
+  uov:()=>{$('uov').classList.remove('on');uIt=null},sov:closeScan,nov:()=>$('nov').classList.remove('on')};
 Object.keys(closers).forEach(k=>$(k).addEventListener('click',e=>{if(e.target===$(k))closers[k]()}));
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;const k=['xov','gov','rov','ov'].find(k=>$(k).classList.contains('on'));if(k)closers[k]()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const k=['sov','uov','nov','xov','gov','rov','ov'].find(k=>$(k).classList.contains('on'));if(k)closers[k]()});
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();const t=$('fTitle').value.trim();if(!t){$('fTitle').focus();toast('Dê um título.');return}
   if($('fTag').value.trim()){addTag($('fTag').value);$('fTag').value=''}
@@ -725,10 +924,15 @@ $('form').addEventListener('submit',async e=>{
     year:$('fYear').value.replace(/\D/g,'').slice(0,4),status:st,img,note:$('fNote').value.trim(),tags:[...ftags],created:editing?.created||now,updated:now};
   if(editing?.history?.length)it.history=editing.history;
   if(st!=='want')it.started=$('fStart').value||editing?.started||today();
-  if(st==='doing'||st==='drop')it.progress=+$('fProg').value;
+  const tv=totVal(),cv=curVal();
+  if(tv>0){it.total=tv;it.cur=st==='done'?tv:Math.min(cv,tv);if(fseasons.length&&it.cat==='series')it.seasons=fseasons}
+  else if($('fCur').value!==''&&st!=='done')it.cur=cv;
+  if(fshowId&&it.cat==='series')it.tvid=fshowId;if(fisbn&&it.cat==='livros')it.isbn=fisbn;
+  if(st==='doing'||st==='drop')it.progress=tv>0?Math.min(100,Math.round(cv/tv*100)):+$('fProg').value;
   if(st==='drop'&&$('fReason').value.trim())it.reason=$('fReason').value.trim();
   if(st==='drop')it.dropped=(was&&was.status==='drop'&&isDate(was.dropped)&&was.dropped)||today();
   if(st==='done'){it.progress=100;it.rating=+$('fRate').value;it.done=$('fDate').value||today()}
+  it.touched=(!was||was.status!==st||(+was.cur||0)!==(+it.cur||0)||(+was.progress||0)!==(+it.progress||0))?now:(was.touched||was.updated||now);
   close();
   try{await put(it);
     toast(!was?'Adicionado.':st==='done'&&was.status!=='done'?'Finalizado com nota '+fmt(it.rating)+'.':'Salvo.');
@@ -751,11 +955,37 @@ $('xShare').addEventListener('click',async()=>{if(!xBlob)return;const y=$('xYear
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Minha retrospectiva '+y})}catch(e){if(e.name!=='AbortError')toast('Não foi possível compartilhar.')}}
   else{saveBlob(xBlob,f.name);toast('Seu aparelho não compartilha direto; a imagem foi baixada.')}});
 $('fillBtn').addEventListener('click',fillAll);
+$('more').addEventListener('click',e=>{if(e.target.closest('.pop button'))$('more').open=false});
+document.addEventListener('click',e=>{if($('more').open&&!$('more').contains(e.target))$('more').open=false});
+['fCur','fTot'].forEach(k=>$(k).addEventListener('input',()=>{delete $(k).dataset.auto;syncUnits()}));
+$('fSea').addEventListener('change',()=>{fillEp(0);syncUnits()});$('fEp').addEventListener('change',syncUnits);
+$('seaBtn').addEventListener('click',findSeasons);
+$('uSteps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!uIt)return;const t=+uIt.total||Infinity;$('uCur').value=Math.min(t,(+$('uCur').value||0)+(+b.dataset.s));uHint()});
+$('uCur').addEventListener('input',uHint);
+$('uCancel').addEventListener('click',closers.uov);
+$('uform').addEventListener('submit',async e=>{e.preventDefault();if(!uIt)return;const it=S.items.get(uIt.id);closers.uov();if(!it)return;
+  const t=+it.total||0,c=Math.max(0,+$('uCur').value||0),now=Date.now();
+  if(t&&c>=t){open({...it,cur:t},'done');return}
+  undoItem={...it};await put({...it,cur:c,progress:t?Math.round(c/t*100):it.progress,updated:now,touched:now}).catch(()=>{});toast('Progresso salvo.',true)});
+$('scanBtn').addEventListener('click',openScan);
+$('sClose').addEventListener('click',closeScan);
+const goIsbn=()=>{const v=normIsbn($('sIsbn').value);if(!v){$('sMsg').textContent='ISBN inválido. Use os 10 ou 13 números (o de 13 começa com 978 ou 979).';return}stopScan();lookupIsbn(v)};
+$('sGo').addEventListener('click',goIsbn);$('sIsbn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();goIsbn()}});
+$('remBtn').addEventListener('click',openRem);
+$('nCancel').addEventListener('click',closers.nov);
+$('nTest').addEventListener('click',testNotif);
+$('nform').addEventListener('submit',async e=>{e.preventDefault();
+  const want={stale:$('nStale').checked,days:+$('nDays').value||14,goals:$('nGoals').checked,push:$('nPush').checked&&!$('nPush').disabled};
+  if(want.push&&Notification.permission!=='granted'){let r='denied';try{r=await Notification.requestPermission()}catch(err){}if(r!=='granted'){want.push=false;toast('Sem permissão para notificações; os avisos ficam só dentro do app.')}}
+  prefs=want;closers.nov();await saveMeta('settings',prefs);await syncPeriodic();render();if(!($('nPush').checked&&!want.push))toast('Lembretes salvos.')});
+$('nudge').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;
+  if(b.dataset.n==='see'&&nudgeStale.length){cat=nudgeStale[0].cat;status='doing';tagF='';$('q').value='';history.replaceState(null,'','#'+cat);render();$('grid').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const now=Date.now();nudgeStale.forEach(i=>snooze[i.id]=now);if(prefs.goals)snooze.__goals=now;saveMeta('snooze',snooze);render()});
 $('expBtn').addEventListener('click',exportBackup);
 $('impFile').addEventListener('change',e=>{importBackup(e.target.files[0]);e.target.value=''});
 $('impLbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('impFile').click()}});
 
-render();initStore();
+render();initStore().then(syncPeriodic);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>

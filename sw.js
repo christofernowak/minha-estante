@@ -1,6 +1,6 @@
 // Service worker da Minha Estante: funciona offline.
 // Ao mudar algum arquivo do app, aumente a versão abaixo para o celular baixar a atualização.
-const VERSION = 'estante-v3';
+const VERSION = 'estante-v4';
 const IMGS = 'estante-capas';
 const CORE = [
   './',
@@ -67,6 +67,103 @@ self.addEventListener('fetch', (e) => {
         })
         .catch(() => hit);
       return hit || net;
+    })
+  );
+});
+
+// ---------- Lembretes com o app fechado ----------
+// Usa Periodic Background Sync (Chrome no Android, com o app instalado).
+// O navegador decide quando rodar, em geral cerca de uma vez por dia.
+function openDB() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('estante', 2);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains('items')) db.createObjectStore('items', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'k' });
+    };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
+function dbReq(db, store, mode, fn) {
+  return new Promise((ok, no) => {
+    const t = db.transaction(store, mode);
+    const r = fn(t.objectStore(store));
+    t.oncomplete = () => ok(r && r.result);
+    t.onerror = () => no(t.error);
+  });
+}
+const metaGet = async (db, k) => ((await dbReq(db, 'meta', 'readonly', (s) => s.get(k))) || {}).data;
+
+async function checkReminders() {
+  const db = await openDB();
+  const prefs = Object.assign({ stale: true, days: 14, goals: true, push: false }, (await metaGet(db, 'settings')) || {});
+  if (!prefs.push) return;
+  const items = (await dbReq(db, 'items', 'readonly', (s) => s.getAll())) || [];
+  const sent = (await metaGet(db, 'reminded')) || {};
+  const goals = (await metaGet(db, 'goals')) || {};
+  const now = Date.now();
+  const lim = prefs.days * 864e5;
+  let changed = false;
+
+  if (prefs.stale) {
+    const stale = items.filter((i) => i.status === 'doing' && now - (i.touched || i.updated || 0) > lim && now - (sent[i.id] || 0) > lim);
+    if (stale.length) {
+      const t = stale[0];
+      const body = stale.length === 1
+        ? `Faz mais de ${prefs.days} dias que você não mexe em “${t.title}”.`
+        : `“${t.title}” e mais ${stale.length - 1} estão parados há mais de ${prefs.days} dias.`;
+      await self.registration.showNotification('Minha Estante', {
+        body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'estante-parados', data: { url: './#' + t.cat }
+      });
+      stale.forEach((i) => { sent[i.id] = now; });
+      changed = true;
+    }
+  }
+
+  if (prefs.goals && now - (sent.__goals || 0) > 7 * 864e5) {
+    const d = new Date();
+    const y = String(d.getFullYear());
+    const g = goals[y] || {};
+    const frac = (d - new Date(d.getFullYear(), 0, 1)) / (new Date(d.getFullYear() + 1, 0, 1) - new Date(d.getFullYear(), 0, 1));
+    const NAMES = { livros: 'Livros', filmes: 'Filmes', series: 'Séries', jogos: 'Jogos' };
+    const done = {};
+    for (const i of items) {
+      for (const h of i.history || []) if (String(h.done || '').startsWith(y)) done[i.cat] = (done[i.cat] || 0) + 1;
+      if (i.status === 'done' && String(i.done || '').startsWith(y)) done[i.cat] = (done[i.cat] || 0) + 1;
+    }
+    const late = Object.keys(NAMES)
+      .filter((k) => +g[k] > 0 && (done[k] || 0) < +g[k] && +g[k] * frac - (done[k] || 0) > 0.5)
+      .map((k) => `${NAMES[k]}: faltam ${Math.ceil(+g[k] * frac - (done[k] || 0))} para o ritmo`);
+    if (late.length) {
+      await self.registration.showNotification('Metas de ' + y, {
+        body: late.join(' · '), icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'estante-metas', data: { url: './' }
+      });
+      sent.__goals = now;
+      changed = true;
+    }
+  }
+
+  if (changed) await dbReq(db, 'meta', 'readwrite', (s) => s.put({ k: 'reminded', data: sent }));
+}
+
+self.addEventListener('periodicsync', (e) => {
+  if (e.tag === 'estante-lembretes') e.waitUntil(checkReminders().catch(() => {}));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('focus' in c) {
+          if ('navigate' in c) c.navigate(url).catch(() => {});
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
     })
   );
 });
