@@ -1,0 +1,32 @@
+# Minha Estante (PWA)
+
+App instalável para acompanhar livros, filmes, séries e jogos: o que você quer começar e o que já finalizou, com nota e capa.
+
+- Funciona offline depois do primeiro acesso.
+- Os dados ficam salvos no próprio celular (IndexedDB). Use **Fazer backup** de vez em quando e guarde o arquivo `.json`.
+- **Importar** aceita o backup deste app e o da versão "Minha Estante" do claude.ai.
+
+## Publicar no GitHub Pages
+
+1. No GitHub, crie um repositório público chamado `minha-estante`.
+2. Envie todos os arquivos desta pasta para a raiz do repositório, incluindo a pasta `icons`. Pelo site: **Add file → Upload files**.
+3. Vá em **Settings → Pages**. Em *Source*, escolha **Deploy from a branch**, depois a branch `main` e a pasta `/ (root)`, e clique em **Save**.
+4. Em cerca de 1 minuto o app estará em `https://SEU-USUARIO.github.io/minha-estante/`.
+
+## Instalar no celular
+
+- **Android (Chrome):** abra o endereço e toque em **Instalar app**, ou use o menu **⋮ → Instalar app**.
+- **iPhone (Safari):** abra o endereço e toque em **Compartilhar → Adicionar à Tela de Início**.
+
+## Atualizar o app
+
+Depois de alterar qualquer arquivo, aumente a versão em `sw.js` (por exemplo, `estante-v1` → `estante-v2`). Assim o celular baixa a nova versão.
+
+## Arquivos
+
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | O app inteiro (tela, estilos e código) |
+| `manifest.webmanifest` | Nome, cores e ícones para a instalação |
+| `sw.js` | Service worker que permite usar offline |
+| `icons/` | Ícones do app (Android, iPhone e versão adaptável) |
